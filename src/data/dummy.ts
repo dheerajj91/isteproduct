@@ -12,6 +12,7 @@ import type {
   Neighbourhood,
   NewsItem,
   Place,
+  Poll,
 } from "@/lib/types";
 
 /* ---------------- Neighbourhoods (PRD 5.1: the 8 launch areas) ---------------- */
@@ -141,6 +142,7 @@ export const categories: Category[] = [
   child("places", "Date spots", "date-spots", "place"),
   child("places", "Study spaces", "study-spaces", "place"),
   child("places", "Hidden gems", "hidden-gems", "place"),
+  child("places", "Outdoors", "outdoors", "place"), // no badge in the design: shown under "All places"
 
   top("events", "Events", "event"),
   child("events", "Concerts", "concerts", "event"),
@@ -238,7 +240,7 @@ export const events: EventItem[] = [
     areaSlug: "lower-parel", categorySlug: "performances",
     image: null, publishedAt: "2026-12-01",
     eventDate: "2026-12-10", time: "20:00", venue: "The Old Mill Yard",
-    bookingUrl: "https://example.com/book/jazz-night", expiresAt: "2026-12-11",
+    bookingUrl: "https://example.com/book/jazz-night", expiresAt: "2026-12-11", goingCount: 97,
   },
   {
     id: "ev2", type: "event", status: "published",
@@ -248,7 +250,7 @@ export const events: EventItem[] = [
     areaSlug: "bandra", categorySlug: "concerts",
     image: null, publishedAt: "2026-12-02",
     eventDate: "2026-12-12", time: "18:30", venue: "Bandstand Amphitheatre",
-    bookingUrl: "https://example.com/book/sunset-sessions", expiresAt: "2026-12-13",
+    bookingUrl: "https://example.com/book/sunset-sessions", expiresAt: "2026-12-13", goingCount: 142,
   },
   {
     id: "ev3", type: "event", status: "published",
@@ -258,7 +260,7 @@ export const events: EventItem[] = [
     areaSlug: "fort-kala-ghoda", categorySlug: "workshops",
     image: null, publishedAt: "2026-12-02",
     eventDate: "2026-12-13", time: "11:00", venue: "Kala Ghoda Studio",
-    bookingUrl: "https://example.com/book/warli", expiresAt: "2026-12-14",
+    bookingUrl: "https://example.com/book/warli", expiresAt: "2026-12-14", goingCount: 36,
   },
   {
     id: "ev4", type: "event", status: "published",
@@ -268,7 +270,7 @@ export const events: EventItem[] = [
     areaSlug: "colaba", categorySlug: "exhibitions",
     image: null, publishedAt: "2026-12-03",
     eventDate: "2026-12-15", time: "10:00", venue: "Causeway Gallery",
-    bookingUrl: null, expiresAt: "2026-12-22",
+    bookingUrl: null, expiresAt: "2026-12-22", goingCount: 54,
   },
   {
     id: "ev5", type: "event", status: "published",
@@ -278,7 +280,7 @@ export const events: EventItem[] = [
     areaSlug: "powai", categorySlug: "hackathons",
     image: null, publishedAt: "2026-12-03",
     eventDate: "2026-12-17", time: "09:00", venue: "Lakeside Innovation Hub",
-    bookingUrl: "https://example.com/book/train-hack", expiresAt: "2026-12-18",
+    bookingUrl: "https://example.com/book/train-hack", expiresAt: "2026-12-18", goingCount: 88,
   },
   {
     id: "ev6", type: "event", status: "published",
@@ -288,7 +290,7 @@ export const events: EventItem[] = [
     areaSlug: "juhu", categorySlug: "stand-up",
     image: null, publishedAt: "2026-12-04",
     eventDate: "2026-12-19", time: "21:00", venue: "Juhu Beach Cafe Stage",
-    bookingUrl: "https://example.com/book/last-local-laughs", expiresAt: "2026-12-20",
+    bookingUrl: "https://example.com/book/last-local-laughs", expiresAt: "2026-12-20", goingCount: 61,
   },
   {
     id: "ev7", type: "event", status: "published",
@@ -298,7 +300,7 @@ export const events: EventItem[] = [
     areaSlug: "dadar", categorySlug: "community-meetups",
     image: null, publishedAt: "2026-12-04",
     eventDate: "2026-12-20", time: "06:30", venue: "Dadar flower market gate",
-    bookingUrl: null, expiresAt: "2026-12-21",
+    bookingUrl: null, expiresAt: "2026-12-21", goingCount: 24,
   },
   {
     id: "ev8", type: "event", status: "published",
@@ -308,93 +310,112 @@ export const events: EventItem[] = [
     areaSlug: "andheri", categorySlug: "college-events",
     image: null, publishedAt: "2026-12-05",
     eventDate: "2027-01-09", time: "16:00", venue: "Andheri Sports Complex",
-    bookingUrl: "https://example.com/book/college-fest", expiresAt: "2027-01-10",
+    bookingUrl: "https://example.com/book/college-fest", expiresAt: "2027-01-10", goingCount: 310,
   },
 ];
 
-/* ---------------- Places (8 items, one per neighbourhood) ---------------- */
+/* ---------------- Places (16 items, 2 per neighbourhood; from design v16) ----------------
+   Each place fills in only what's special about it; place() adds the rest
+   (published, no photo yet, no Wi-Fi/plugs/etc. unless set).               */
+type PlaceInput = Pick<Place, "id" | "title" | "slug" | "description" | "areaSlug" | "categorySlug" | "priceRange" | "noise"> &
+  Partial<Pick<Place, "openLateNote" | "wifi" | "plugs" | "petFriendly" | "stepFree" | "publishedAt">>;
+const LATE_STATION = "station within 5 min walk";
+const LATE_ROAD = "main road nearby";
+const place = (p: PlaceInput): Place => ({
+  type: "place", status: "published", image: null, body: "Sample place.", publishedAt: "2026-12-05",
+  openLateNote: null, wifi: false, plugs: false, petFriendly: false, stepFree: false,
+  ...p,
+});
+
 export const places: Place[] = [
-  {
-    id: "pl1", type: "place", status: "published",
-    title: "Irani Bun Maska Club", slug: "irani-bun-maska-club",
-    description: "Bun maska and keema under slow ceiling fans.",
-    body: "Sample place.",
-    areaSlug: "colaba", categorySlug: "restaurants",
-    image: null, publishedAt: "2026-12-01", priceRange: "Under ₹200",
-  },
-  {
-    id: "pl2", type: "place", status: "published",
-    title: "The Inkwell Reading Room", slug: "inkwell-reading-room",
-    description: "Silent shelves and sunlit tables.",
-    body: "Sample place.",
-    areaSlug: "fort-kala-ghoda", categorySlug: "study-spaces",
-    image: null, publishedAt: "2026-12-01", priceRange: "₹200-500",
-  },
-  {
-    id: "pl3", type: "place", status: "published",
-    title: "Alley Pao Bakery", slug: "alley-pao-bakery",
-    description: "Warm pao behind a church wall.",
-    body: "Sample place.",
-    areaSlug: "bandra", categorySlug: "hidden-gems",
-    image: null, publishedAt: "2026-12-02", priceRange: "Under ₹200",
-  },
-  {
-    id: "pl4", type: "place", status: "published",
-    title: "Sand & Kulfi Cart", slug: "sand-and-kulfi-cart",
-    description: "Beach walk, shared kulfi, no reservations.",
-    body: "Sample place.",
-    areaSlug: "juhu", categorySlug: "date-spots",
-    image: null, publishedAt: "2026-12-02", priceRange: "Under ₹200",
-  },
-  {
-    id: "pl5", type: "place", status: "published",
-    title: "Respawn Retro Arcade", slug: "respawn-retro-arcade",
-    description: "Retro cabinets and weekend LAN nights.",
-    body: "Sample place.",
-    areaSlug: "andheri", categorySlug: "gaming-spaces",
-    image: null, publishedAt: "2026-12-03", priceRange: "₹200-500",
-  },
-  {
-    id: "pl6", type: "place", status: "published",
-    title: "Marigold Chai Stop", slug: "marigold-chai-stop",
-    description: "5am chai beside the flower market.",
-    body: "Sample place.",
-    areaSlug: "dadar", categorySlug: "cafes",
-    image: null, publishedAt: "2026-12-03", priceRange: "Under ₹200",
-  },
-  {
-    id: "pl7", type: "place", status: "published",
-    title: "Mill Chimney Coffee", slug: "mill-chimney-coffee",
-    description: "Filter coffee inside an old mill.",
-    body: "Sample place.",
-    areaSlug: "lower-parel", categorySlug: "cafes",
-    image: null, publishedAt: "2026-12-04", priceRange: "₹200-500",
-  },
-  {
-    id: "pl8", type: "place", status: "published",
-    title: "Paws by the Lake", slug: "paws-by-the-lake",
-    description: "Water bowls, lake breeze, very good boys.",
-    body: "Sample place.",
-    areaSlug: "powai", categorySlug: "pet-friendly",
-    image: null, publishedAt: "2026-12-04", priceRange: "₹200-500",
-  },
+  // The first 8 are shown on the homepage and the map tickets (keep their ids: My Local saves them).
+  place({ id: "pl1", title: "Irani Bun Maska Club", slug: "irani-bun-maska-club", description: "Bun maska and keema under slow ceiling fans.",
+    areaSlug: "colaba", categorySlug: "restaurants", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_STATION, publishedAt: "2026-12-01" }),
+  place({ id: "pl2", title: "The Inkwell Reading Room", slug: "inkwell-reading-room", description: "Silent shelves and sunlit tables.",
+    areaSlug: "fort-kala-ghoda", categorySlug: "study-spaces", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-01" }),
+  place({ id: "pl3", title: "Alley Pao Bakery", slug: "alley-pao-bakery", description: "Warm pao behind a church wall.",
+    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Under ₹200", noise: "quiet", publishedAt: "2026-12-02" }),
+  place({ id: "pl4", title: "Sand & Kulfi Cart", slug: "sand-and-kulfi-cart", description: "Beach walk, shared kulfi, no reservations.",
+    areaSlug: "juhu", categorySlug: "date-spots", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true, publishedAt: "2026-12-02" }),
+  place({ id: "pl5", title: "Respawn Retro Arcade", slug: "respawn-retro-arcade", description: "Retro cabinets and weekend LAN nights.",
+    areaSlug: "andheri", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "loud", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-03" }),
+  place({ id: "pl6", title: "Marigold Chai Stop", slug: "marigold-chai-stop", description: "5am chai beside the flower market.",
+    areaSlug: "dadar", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy", publishedAt: "2026-12-03" }),
+  place({ id: "pl7", title: "Mill Chimney Coffee", slug: "mill-chimney-coffee", description: "Filter coffee inside an old mill.",
+    areaSlug: "lower-parel", categorySlug: "cafes", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-04" }),
+  place({ id: "pl8", title: "Paws by the Lake", slug: "paws-by-the-lake", description: "Water bowls, lake breeze, very good boys.",
+    areaSlug: "powai", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true, publishedAt: "2026-12-04" }),
+
+  // The design's other 8 sample places
+  place({ id: "pl9", title: "Cutting Chai Co. No. 9", slug: "cutting-chai-co-no-9", description: "Steel glasses, corner stools, sea air.",
+    areaSlug: "colaba", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy" }),
+  place({ id: "pl10", title: "Gallery Steps Mural Wall", slug: "gallery-steps-mural-wall", description: "Free murals and a staircase with a view.",
+    areaSlug: "fort-kala-ghoda", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy" }),
+  place({ id: "pl11", title: "Paint & Chai Terrace", slug: "paint-and-chai-terrace", description: "Rooftop chai with street-art views.",
+    areaSlug: "bandra", categorySlug: "cafes", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_ROAD, wifi: true, plugs: true, petFriendly: true }),
+  place({ id: "pl12", title: "Bandstand Bench Club", slug: "bandstand-bench-club", description: "Sea-wall sunsets and free buskers.",
+    areaSlug: "bandra", categorySlug: "outdoors", priceRange: "Free", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true }),
+  place({ id: "pl13", title: "Paws on Sand Cafe", slug: "paws-on-sand-cafe", description: "Water bowls, sea breeze, very good boys.",
+    areaSlug: "juhu", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true }),
+  place({ id: "pl14", title: "Versova Thali House", slug: "versova-thali-house", description: "Fishing-village thali, no menu cards.",
+    areaSlug: "andheri", categorySlug: "restaurants", priceRange: "₹200-500", noise: "buzzy" }),
+  place({ id: "pl15", title: "Shivaji Park Study Nook", slug: "shivaji-park-study-nook", description: "Quiet benches and a long park view.",
+    areaSlug: "dadar", categorySlug: "study-spaces", priceRange: "Free", noise: "quiet", stepFree: true }),
+  place({ id: "pl16", title: "Roll & Noodle Board Game Cafe", slug: "roll-and-noodle-board-game-cafe", description: "Board games and noodles till 1am.",
+    areaSlug: "lower-parel", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true }),
+];
+
+/* ---------------- Polls (one per day, repeating; from design v16) ---------------- */
+export const polls: Poll[] = [
+  { id: "poll1", question: "Vada pav or sandwich?", options: ["Vada pav", "Sandwich"], baseCounts: [412, 288] },
+  { id: "poll2", question: "Chai or coffee?", options: ["Chai", "Coffee"], baseCounts: [455, 301] },
+  { id: "poll3", question: "Local train or cab?", options: ["Local train", "Cab"], baseCounts: [367, 249] },
+  { id: "poll4", question: "Marine Drive or Bandstand?", options: ["Marine Drive", "Bandstand"], baseCounts: [338, 352] },
+  { id: "poll5", question: "Monsoon or winter?", options: ["Monsoon", "Winter"], baseCounts: [396, 274] },
+  { id: "poll6", question: "Window seat or door-side?", options: ["Window seat", "Door-side"], baseCounts: [421, 263] },
+  { id: "poll7", question: "Kulfi or ice gola?", options: ["Kulfi", "Ice gola"], baseCounts: [309, 330] },
 ];
 
 /* ---------------- City alerts ---------------- */
+/* ---------------- City alerts / local updates ----------------
+   Short, time-limited notices (PRD "Alerts"). Shown in the homepage alert
+   bar and in the "Local updates" column on /news.
+   topic = a news category slug, so the News chips filter them too.
+   Updates from the last 2 days get a "new" dot on /news.             */
 export const alerts: Alert[] = [
   {
     id: "al1", title: "Western Line delay",
     message: "Western Line: 8 min delay at Dadar, signal check. Normal service expected by 6:40 pm.",
-    areaSlug: "dadar", validFrom: "2026-12-01", validUntil: "2027-12-31",
+    areaSlug: "dadar", validFrom: "2026-12-08", validUntil: "2027-12-31", topic: "city-disruptions",
   },
   {
     id: "al2", title: "Rain",
     message: "Light rain likely in the western suburbs this evening. Carry a chhatri.",
-    areaSlug: null, validFrom: "2026-12-01", validUntil: "2027-12-31",
+    areaSlug: null, validFrom: "2026-12-07", validUntil: "2027-12-31", topic: "city-disruptions",
   },
   {
     id: "al3", title: "Road closure",
     message: "Marine Drive: Sunday morning walk, road closed to cars until 10 am.",
-    areaSlug: null, validFrom: "2026-12-01", validUntil: "2027-12-31",
+    areaSlug: null, validFrom: "2026-12-05", validUntil: "2027-12-31", topic: "local-news",
+  },
+  {
+    id: "al4", title: "Book fair stalls go up at Kala Ghoda",
+    message: "Sample update: the winter book fair opens this weekend near the museum.",
+    areaSlug: "fort-kala-ghoda", validFrom: "2026-12-07", validUntil: "2027-12-31", topic: "cultural-developments",
+  },
+  {
+    id: "al5", title: "New chai window on Chapel Road",
+    message: "Sample update: a hole-in-the-wall chai stall opens behind the church, 7 am to 11 pm.",
+    areaSlug: "bandra", validFrom: "2026-12-04", validUntil: "2027-12-31", topic: "new-openings",
+  },
+  {
+    id: "al6", title: "Beach clean-up needs hands",
+    message: "Sample update: volunteers wanted at Versova beach, Sunday 7 am. Gloves provided.",
+    areaSlug: "andheri", validFrom: "2026-12-06", validUntil: "2027-12-31", topic: "community-stories",
+  },
+  {
+    id: "al7", title: "Powai lake track: one gate closed",
+    message: "Sample update: the north gate is shut for repairs; use the main gate.",
+    areaSlug: "powai", validFrom: "2026-12-02", validUntil: "2027-12-31", topic: "city-disruptions",
   },
 ];

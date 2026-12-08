@@ -19,6 +19,7 @@ import type {
   Neighbourhood,
   NewsItem,
   Place,
+  Poll,
 } from "@/lib/types";
 
 /** Visitors only ever see published content (never drafts or archived). */
@@ -54,6 +55,11 @@ export async function getNews(options: ListOptions = {}): Promise<NewsItem[]> {
   return newestFirst(published(dummy.news)).filter((n) => matches(n, options));
 }
 
+/** One news story by its slug (for /news/[slug]), or null if there's no such story. */
+export async function getNewsItem(slug: string): Promise<NewsItem | null> {
+  return published(dummy.news).find((n) => n.slug === slug) ?? null;
+}
+
 /* ---------- Events ---------- */
 /** Events sorted by the date they happen (soonest first). */
 export async function getEvents(options: ListOptions = {}): Promise<EventItem[]> {
@@ -62,12 +68,33 @@ export async function getEvents(options: ListOptions = {}): Promise<EventItem[]>
     .sort((a, b) => (a.eventDate + a.time).localeCompare(b.eventDate + b.time));
 }
 
+/** One event by its slug (for /events/[slug]), or null if there's no such event. */
+export async function getEvent(slug: string): Promise<EventItem | null> {
+  return published(dummy.events).find((e) => e.slug === slug) ?? null;
+}
+
 /* ---------- Places ---------- */
 export async function getPlaces(options: ListOptions = {}): Promise<Place[]> {
   return published(dummy.places).filter((p) => matches(p, options));
 }
 
-/* ---------- City alerts ---------- */
-export async function getAlerts(): Promise<Alert[]> {
-  return dummy.alerts;
+/** One place by its slug (for /places/[slug]), or null if there's no such place. */
+export async function getPlace(slug: string): Promise<Place | null> {
+  return published(dummy.places).find((p) => p.slug === slug) ?? null;
+}
+
+/* ---------- Polls ---------- */
+/** All poll questions. The page shows one per day (see pollForDay in browser-data.ts). */
+export async function getPolls(): Promise<Poll[]> {
+  return dummy.polls;
+}
+
+/* ---------- City alerts / local updates ---------- */
+/** Alerts, newest first. Optional filters: area and topic (a news category slug).
+    Hiding ones past their validUntil date happens in the browser, because
+    pages are built ahead of time and "today" is only known when you visit. */
+export async function getAlerts(options: { area?: string; topic?: string } = {}): Promise<Alert[]> {
+  return [...dummy.alerts]
+    .filter((a) => (!options.area || a.areaSlug === options.area) && (!options.topic || a.topic === options.topic))
+    .sort((a, b) => b.validFrom.localeCompare(a.validFrom));
 }

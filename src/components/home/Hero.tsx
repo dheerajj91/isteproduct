@@ -1,9 +1,8 @@
 import { brand, home } from "@/content/site";
-import { Button } from "@/components/ui/Button";
-import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
-import { MumbaiMap, type MapStop } from "./MumbaiMap";
+import { MapAndGossip } from "./MapAndGossip";
+import type { MapStop } from "./MumbaiMap";
 
 /*
   Top of the homepage.
@@ -29,25 +28,8 @@ export function Hero({ stops }: { stops: MapStop[] }) {
         <p className="mt-2.5 text-sm font-semibold text-grey">{home.mapHint}</p>
       </div>
 
-      {/* Map */}
-      <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
-        <MumbaiMap stops={stops} />
-      </div>
-
-      {/* Gossip blast: static for now, rotating + "Where am I?" later */}
-      <Card variant="poster" as="div" className="-rotate-[.5deg] lg:col-start-1 lg:row-start-2">
-        <p className="flex items-center gap-2.5 text-xs font-bold tracking-[.14em] text-verm-dark">
-          <Doodle name="star" filled className="h-7 w-7 text-ink" />
-          {home.gossip.kicker}
-        </p>
-        <p className="mt-2 mb-3.5 font-display text-[clamp(18px,2vw,24px)] leading-[1.25] font-bold text-indigo">
-          {home.gossip.text}
-        </p>
-        <div className="flex flex-wrap items-center gap-3">
-          <Button variant="outline" size="sm" title="Coming soon">{home.gossip.showOnMap}</Button>
-          <Button size="sm" title="Coming soon">{home.gossip.whereAmI}</Button>
-        </div>
-      </Card>
+      {/* Map (right) + gossip card (left, below the intro) */}
+      <MapAndGossip stops={stops} />
     </Container>
   );
 }

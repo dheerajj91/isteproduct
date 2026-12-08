@@ -1,11 +1,68 @@
 import type { Metadata } from "next";
-import { PlaceholderPage } from "@/components/layout/PlaceholderPage";
-import { placeholderPages } from "@/content/site";
+import Link from "next/link";
+import type { Update } from "@/components/news/LocalUpdates";
+import { NewsBrowser, type Story } from "@/components/news/NewsBrowser";
+import { Container } from "@/components/ui/Container";
+import { Doodle } from "@/components/ui/Doodle";
+import { NextStation } from "@/components/ui/NextStation";
+import { Strap } from "@/components/ui/Strap";
+import { newsPage as t } from "@/content/site";
+import { getAlerts, getCategories, getNeighbourhoods, getNews } from "@/lib/data";
 
-export const metadata: Metadata = { title: "News | Mumbai Local" };
+export const metadata: Metadata = { title: "News · Mumbai Local – मुंबई" };
 
-// Placeholder: the real page will be built in a later step.
-export default function Page() {
-  const { title, text } = placeholderPages.news;
-  return <PlaceholderPage title={title} text={text} doodle="tiffin" />;
+/*
+  NEWS PAGE (design v16, "news" view).
+  Stories come from getNews(), the "Local updates" column from getAlerts().
+  The chips, stories and updates are in src/components/news/.
+*/
+export default async function NewsPage() {
+  const [news, alerts, categories, neighbourhoods] = await Promise.all([
+    getNews(),
+    getAlerts(),
+    getCategories("news"),
+    getNeighbourhoods(),
+  ]);
+  const nameOf = (list: { slug: string; name: string }[], slug: string | null, fallback = "") =>
+    list.find((x) => x.slug === slug)?.name ?? fallback;
+  // Chips: the news categories in the data (only child categories, not "News" itself)
+  const chips = categories.filter((c) => c.parentId !== null).map((c) => ({ slug: c.slug, name: c.name }));
+
+  const stories: Story[] = news.map((n) => ({
+    slug: n.slug,
+    title: n.title,
+    description: n.description,
+    categorySlug: n.categorySlug,
+    categoryName: nameOf(chips, n.categorySlug, n.categorySlug),
+    areaName: nameOf(neighbourhoods, n.areaSlug, n.areaSlug),
+    readMinutes: n.readMinutes,
+  }));
+  const updates: Update[] = alerts.map((a) => ({
+    ...a,
+    areaName: nameOf(neighbourhoods, a.areaSlug, t.updates.wholeCity),
+    topicName: nameOf(chips, a.topic, a.topic),
+  }));
+
+  return (
+    <>
+      <Container className="pt-3">
+        <Link href="/" className="inline-flex min-h-11 items-center font-bold text-verm-dark underline underline-offset-4">
+          {t.backToMap}
+        </Link>
+      </Container>
+
+      <section aria-labelledby="news-title">
+        <Container className="pt-2">
+          <h1 id="news-title" className="mb-5 flex items-center gap-3 text-[32px] desk:text-[40px]">
+            {t.title}
+            <Doodle name="vadapav" className="h-11 w-11 shrink-0" />
+          </h1>
+          <NewsBrowser stories={stories} updates={updates} categories={chips} />
+        </Container>
+      </section>
+
+      <Strap variant="news" />
+      <NextStation label={t.nextStation.label} href={t.nextStation.href} />
+    </>
+  );
 }

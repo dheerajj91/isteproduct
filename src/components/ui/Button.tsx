@@ -36,6 +36,14 @@ export function Button({
 }: Props) {
   const classes = `inline-flex items-center justify-center gap-2 rounded-lg border-2 font-bold leading-tight cursor-pointer ${variants[variant]} ${sizes[size]} ${className}`;
 
+  // Links to other websites (e.g. a booking site) open in a new tab.
+  if (href?.startsWith("http")) {
+    return (
+      <a href={href} target="_blank" rel="noopener noreferrer" className={classes}>
+        {children}
+      </a>
+    );
+  }
   if (href) {
     return (
       <Link href={href} className={classes}>

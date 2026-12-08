@@ -1,140 +1,87 @@
 "use client";
 // "use client" = this component runs in the browser too, because it
-// reacts to clicks (opening the mobile menu) and to the current page.
+// highlights the tab of the page we're on.
 
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useState } from "react";
 import { header, navLinks, submitLink, type NavLink } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
+import { MyLocalNavButton } from "@/components/mylocal/PlanCardParts";
+
+/*
+  The design's navigation: taped "sticker" tabs.
+  - Desktop (861px and wider): the tabs sit in the top bar.
+  - Phones (860px and narrower): the SAME tabs become a bar fixed to the
+    bottom of the screen; the top only shows the logo and "My Local".
+  "desk:" / "max-desk:" classes switch between the two (see globals.css).
+*/
 
 /** Is this link the page we're on? ("/" only matches the homepage exactly.) */
 const isActive = (pathname: string, href: string) =>
   href === "/" ? pathname === "/" : pathname.startsWith(href);
 
-// The strip of tape on top of each sticker tab.
+// The strip of tape on top of each tab (smaller on phones).
 const tape =
-  "before:absolute before:-top-[9px] before:left-1/2 before:h-3 before:w-[34px] before:-translate-x-1/2 before:-rotate-3 before:border before:border-dashed before:border-ink/30 before:bg-tape before:content-['']";
+  "before:absolute before:-top-[9px] before:left-1/2 before:h-3 before:w-[34px] before:-translate-x-1/2 before:-rotate-3 before:border before:border-dashed before:border-ink/30 before:bg-tape before:content-[''] " +
+  "max-desk:before:-top-2 max-desk:before:w-[22px]";
 
-/** One taped "sticker" link, used in both the desktop bar and the mobile menu. */
-function StickerTab({ link, active, mobile, onClick }: {
-  link: NavLink; active: boolean; mobile?: boolean; onClick?: () => void;
-}) {
-  const tilt = active
-    ? "-translate-y-[5px] rotate-0 bg-gold shadow-[4px_6px_0_var(--color-ink)]"
-    : "bg-paper shadow-sticker -rotate-[1.6deg] even:rotate-[1.3deg] hover:-translate-y-[3px] hover:rotate-0";
+function StickerTab({ link, active }: { link: NavLink; active: boolean }) {
+  const look = active
+    ? "-translate-y-[7px] rotate-0 bg-gold shadow-[4px_6px_0_var(--color-ink)]"
+    : "bg-paper -rotate-[1.6deg] even:rotate-[1.3deg] hover:-translate-y-[3px] hover:rotate-0 shadow-sticker max-desk:shadow-[2px_2px_0_var(--color-ink)]";
   return (
     <Link
       href={link.href}
-      onClick={onClick}
       aria-current={active ? "page" : undefined}
-      className={`relative flex items-center gap-2 whitespace-nowrap rounded-md border-2 border-ink font-bold text-ink transition-transform ${tape} ${tilt} ${
-        mobile ? "px-4 py-3 text-base" : "px-3 py-2 text-sm"
-      }`}
+      className={`relative flex items-center whitespace-nowrap rounded-md border-2 border-ink font-bold text-ink transition-transform ${tape} ${look} ` +
+        // phone: icon above the label, tabs share the width
+        "max-desk:max-w-24 max-desk:flex-1 max-desk:flex-col max-desk:gap-0.5 max-desk:p-1.5 max-desk:text-xs " +
+        // desktop
+        "desk:gap-[7px] desk:py-2 desk:pr-4 desk:pl-[11px] desk:text-sm"}
     >
-      <Doodle
-        name={link.icon}
-        className={mobile ? "h-[22px] w-[26px]" : "hidden h-[22px] w-[26px] 2xl:block"}
-      />
+      <Doodle name={link.icon} className="h-[22px] w-[26px] desk:hidden xl:block" />
       {link.label}
     </Link>
   );
 }
 
-function HeartIcon() {
-  return (
-    <svg viewBox="0 0 24 24" aria-hidden="true" className="h-5 w-5 fill-none stroke-current stroke-2">
-      <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" strokeLinejoin="round" />
-    </svg>
-  );
-}
-
 export function Navbar() {
   const pathname = usePathname();
-  const [menuOpen, setMenuOpen] = useState(false);
-  const close = () => setMenuOpen(false);
-
-  // Close the mobile menu when Escape is pressed.
-  useEffect(() => {
-    if (!menuOpen) return;
-    const onKey = (e: KeyboardEvent) => e.key === "Escape" && setMenuOpen(false);
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [menuOpen]);
 
   return (
     <header id="top">
-      <Container className="flex h-[76px] items-center justify-between gap-3 lg:h-[88px]">
+      <Container className="flex h-[76px] items-center justify-between gap-3 desk:h-[88px]">
         {/* Logo */}
-        <Link href="/" onClick={close} className="shrink-0">
-          <Image src="/logo.webp" alt="Mumbai Local home" width={64} height={64} preload className="h-14 w-14 lg:h-16 lg:w-16" />
+        <Link href="/" className="shrink-0">
+          <Image src="/logo.webp" alt="Mumbai Local home" width={64} height={64} preload className="h-14 w-14 desk:h-16 desk:w-16" />
         </Link>
 
-        {/* Desktop links (laptop and wider) */}
-        <nav aria-label="Main" className="hidden items-center gap-3 lg:flex xl:gap-4">
+        {/* The tabs: top bar on desktop, fixed bottom bar on phones */}
+        <nav
+          aria-label="Main"
+          className="z-60 flex items-center gap-3 xl:gap-4 max-desk:fixed max-desk:inset-x-0 max-desk:bottom-0 max-desk:justify-around max-desk:gap-1.5 max-desk:border-t-[3px] max-desk:border-ink max-desk:bg-paper max-desk:px-2.5 max-desk:pt-3.5 max-desk:pb-[calc(8px+env(safe-area-inset-bottom,0px))]"
+        >
           {navLinks.map((link) => (
             <StickerTab key={link.href} link={link} active={isActive(pathname, link.href)} />
           ))}
         </nav>
 
         <div className="flex items-center gap-2 sm:gap-3">
-          {/* "My Local" saved list: looks right now, will work in a later step */}
-          <button
-            type="button"
-            title="Coming soon"
-            aria-label={`${header.myLocal}, 0 saved`}
-            className="inline-flex min-h-11 cursor-pointer items-center gap-2 whitespace-nowrap rounded-lg border-2 border-indigo px-3 text-[15px] font-bold text-indigo hover:bg-paper"
-          >
-            <HeartIcon />
-            <span className="hidden sm:inline">{header.myLocal}</span>
-            <span aria-hidden="true" className="grid h-[22px] min-w-[22px] place-items-center rounded-full bg-gold px-1.5 text-xs text-ink">
-              0
-            </span>
-          </button>
+          {/* "My Local": opens the saved-places panel; the number is how many are saved */}
+          <MyLocalNavButton label={header.myLocal} />
 
-          {/* Wrapped in a div so "hidden" doesn't fight the Button's own display style */}
-          <div className="hidden lg:block">
+          {/* Desktop only (like the design). On phones it's in the footer.
+              Wrapped in a div so "hidden" doesn't fight the Button's own display style. */}
+          <div className="hidden desk:block">
             <Button href={submitLink.href} size="sm" className="whitespace-nowrap xl:px-5 xl:py-3">
               {submitLink.label}
             </Button>
           </div>
-
-          {/* Hamburger button (phones and tablets only) */}
-          <button
-            type="button"
-            onClick={() => setMenuOpen((open) => !open)}
-            aria-expanded={menuOpen}
-            aria-controls="mobile-menu"
-            aria-label={menuOpen ? header.closeMenu : header.openMenu}
-            className="grid h-11 w-11 cursor-pointer place-items-center rounded-lg border-2 border-ink bg-paper shadow-sticker lg:hidden"
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true" className="h-6 w-6 stroke-ink stroke-[2.5]" strokeLinecap="round">
-              {menuOpen ? <path d="M6 6l12 12M18 6L6 18" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
-            </svg>
-          </button>
         </div>
       </Container>
-
-      {/* Mobile menu: opens below the header */}
-      {menuOpen && (
-        <nav id="mobile-menu" aria-label="Main" className="border-y-[3px] border-ink bg-paper lg:hidden">
-          <Container className="grid gap-4 py-6 sm:grid-cols-2">
-            {navLinks.map((link) => (
-              <StickerTab key={link.href} link={link} mobile active={isActive(pathname, link.href)} onClick={close} />
-            ))}
-            <Link
-              href={submitLink.href}
-              onClick={close}
-              className="rounded-lg border-2 border-verm-dark bg-verm-dark px-4 py-3 text-center font-bold text-white sm:col-span-2"
-            >
-              {submitLink.label}
-            </Link>
-          </Container>
-        </nav>
-      )}
     </header>
   );
 }

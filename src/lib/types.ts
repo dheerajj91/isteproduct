@@ -60,11 +60,31 @@ export type EventItem = ContentBase & {
   venue: string;
   bookingUrl: string | null;
   expiresAt: string; // after this date the event is hidden
+  goingCount: number; // how many people said "Going" (sample number for now)
 };
+
+export type PriceRange = "Free" | "Under ₹200" | "₹200-500" | "₹500+";
 
 export type Place = ContentBase & {
   type: "place";
-  priceRange: "Free" | "Under ₹200" | "₹200-500" | "₹500+";
+  priceRange: PriceRange;
+  noise: "quiet" | "buzzy" | "loud";
+  /** Open late? null = no. Otherwise a short, community-reported note,
+      e.g. "station within 5 min walk". */
+  openLateNote: string | null;
+  wifi: boolean;
+  plugs: boolean;
+  petFriendly: boolean;
+  stepFree: boolean; // step-free access
+};
+
+/** A "Poll of the day" question with two answers. */
+export type Poll = {
+  id: string;
+  question: string; // "Vada pav or sandwich?"
+  options: [string, string];
+  /** Sample starting vote counts, until real votes come from a database. */
+  baseCounts: [number, number];
 };
 
 /** A city alert / update (PRD "Alerts"). */
@@ -73,6 +93,9 @@ export type Alert = {
   title: string;
   message: string;
   areaSlug: string | null; // null = whole city
-  validFrom: string;
-  validUntil: string;
+  validFrom: string; // shown from this date...
+  validUntil: string; // ...until this date (then hidden)
+  /** What it's about: a news category slug (e.g. "city-disruptions"),
+      so the News page chips can filter updates and stories together. */
+  topic: string;
 };
