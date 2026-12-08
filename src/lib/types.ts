@@ -32,6 +32,10 @@ export type Category = {
   slug: string; // "study-spaces"
   parentId: string | null; // null = top-level category
   contentType: ContentType;
+  // Optional display texts (only some categories need them):
+  shortName?: string; // shorter name for badges/chips, e.g. "Pet-friendly"
+  tagline?: string; // line under a Places badge, e.g. "chai, not tea"
+  cardLabel?: string; // label on a card, e.g. "Cafe" (shown as "CAFE · Colaba")
 };
 
 /** Fields every listing shares (PRD "Content"). */

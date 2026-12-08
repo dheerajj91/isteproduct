@@ -7,6 +7,7 @@ import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";
 import { Strap } from "@/components/ui/Strap";
 import { eventsPage as t } from "@/content/site";
+import { toOptions } from "@/lib/categories";
 import { getCategories, getEvents, getNeighbourhoods } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Events · Mumbai Local – मुंबई" };
@@ -17,18 +18,19 @@ export const metadata: Metadata = { title: "Events · Mumbai Local – मुं
   src/components/events/.
 */
 export default async function EventsPage() {
-  const [events, categories, neighbourhoods] = await Promise.all([
+  const [events, allCategories, typeCategories, neighbourhoods] = await Promise.all([
     getEvents(),
     getCategories("event"),
+    getCategories("event", { childrenOf: "events" }), // the "Type" choices
     getNeighbourhoods(),
   ]);
 
   // Only offer filter options that have events (like the design).
   const props: EventsBrowserProps = {
     events,
-    types: categories
-      .filter((c) => events.some((e) => e.categorySlug === c.slug))
-      .map((c) => ({ slug: c.slug, name: c.name })),
+    types: toOptions(allCategories, typeCategories).filter((o) =>
+      events.some((e) => o.slugs.includes(e.categorySlug)),
+    ),
     areas: neighbourhoods
       .filter((n) => events.some((e) => e.areaSlug === n.slug))
       .map((n) => ({ slug: n.slug, name: n.name })),

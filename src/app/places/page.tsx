@@ -8,7 +8,8 @@ import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";
 import { Strap } from "@/components/ui/Strap";
 import { placesPage as t, submitLink } from "@/content/site";
-import { getNeighbourhoods, getPlaces } from "@/lib/data";
+import { cardLabelOf, toOptions } from "@/lib/categories";
+import { getCategories, getNeighbourhoods, getPlaces } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Places · Mumbai Local – मुंबई" };
 
@@ -18,9 +19,16 @@ export const metadata: Metadata = { title: "Places · Mumbai Local – मुं
   are in src/components/places/.
 */
 export default async function PlacesPage() {
-  const [places, neighbourhoods] = await Promise.all([getPlaces(), getNeighbourhoods()]);
+  const [places, neighbourhoods, allCategories, badgeCategories] = await Promise.all([
+    getPlaces(),
+    getNeighbourhoods(),
+    getCategories("place"),
+    getCategories("place", { childrenOf: "places" }), // one badge per child of "Places"
+  ]);
   const props: PlacesBrowserProps = {
     places,
+    badges: toOptions(allCategories, badgeCategories),
+    cardLabels: Object.fromEntries(allCategories.map((c) => [c.slug, cardLabelOf(allCategories, c.slug)])),
     // Only areas that have places, in map order (south to north)
     areas: neighbourhoods
       .filter((n) => places.some((p) => p.areaSlug === n.slug))

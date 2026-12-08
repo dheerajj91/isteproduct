@@ -8,6 +8,7 @@ import { eventsPage as t } from "@/content/site";
 import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
 import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
+import { inOption, type CategoryOption } from "@/lib/categories";
 import { DATE_FILTERS, isExpired, type DateFilter } from "@/lib/events";
 import { useSearch } from "@/lib/use-search";
 import type { EventItem } from "@/lib/types";
@@ -16,7 +17,7 @@ import { EventCard } from "./EventCard";
 type Option = { slug: string; name: string };
 export type EventsBrowserProps = {
   events: EventItem[];
-  types: Option[]; // categories that have events
+  types: CategoryOption[]; // child categories of "Events" that have events
   areas: Option[]; // neighbourhoods that have events
 };
 
@@ -40,7 +41,7 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
     (e) =>
       search.matches(e.id) &&
       (today === null || !isExpired(e, today)) &&
-      (!type || e.categorySlug === type) &&
+      inOption(e.categorySlug, types.find((o) => o.slug === type)) &&
       (!area || e.areaSlug === area) &&
       (today === null || DATE_FILTERS[date](e, today)),
   );

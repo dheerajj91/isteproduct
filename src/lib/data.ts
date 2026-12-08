@@ -46,8 +46,20 @@ export async function getNeighbourhood(slug: string): Promise<Neighbourhood | nu
 
 /* ---------- Categories ---------- */
 /** All categories, or only those for one content type (e.g. "event"). */
-export async function getCategories(contentType?: ContentType): Promise<Category[]> {
-  return dummy.categories.filter((c) => !contentType || c.contentType === contentType);
+/**
+ * Categories (PRD R5), in the order they should be shown.
+ *   getCategories()                                -> all of them
+ *   getCategories("place")                         -> every place category (parents and children)
+ *   getCategories("place", { childrenOf: "places" }) -> only the direct children of "Places"
+ */
+export async function getCategories(
+  contentType?: ContentType,
+  options: { childrenOf?: string } = {},
+): Promise<Category[]> {
+  const list = dummy.categories.filter((c) => !contentType || c.contentType === contentType);
+  if (!options.childrenOf) return list;
+  const parent = list.find((c) => c.slug === options.childrenOf);
+  return parent ? list.filter((c) => c.parentId === parent.id) : [];
 }
 
 /* ---------- News ---------- */

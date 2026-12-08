@@ -8,19 +8,27 @@ import { Button } from "@/components/ui/Button";
 import { Doodle } from "@/components/ui/Doodle";
 import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
 import { search as searchText } from "@/content/site";
+import type { CategoryOption } from "@/lib/categories";
 import { FIRST_PAGE, inCategory, PLACE_FILTERS, type PlaceFilter } from "@/lib/places";
 import { useSearch } from "@/lib/use-search";
 import type { Place } from "@/lib/types";
 import { PlaceCard } from "./PlaceCard";
 
 type Area = { slug: string; name: string };
-export type PlacesBrowserProps = { places: Place[]; areas: Area[] };
+export type PlacesBrowserProps = {
+  places: Place[];
+  areas: Area[];
+  /** The badges: the place categories from the data (the "All places" badge is added here). */
+  badges: CategoryOption[];
+  /** Card label for each category slug, e.g. { cafes: "Cafe" }. */
+  cardLabels: Record<string, string>;
+};
 
 const chip = "h-11 cursor-pointer rounded-full border-[1.5px] px-5 text-sm";
 const chipOff = "border-sand bg-transparent text-ink";
 const chipOn = "border-indigo bg-indigo text-white";
 
-export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserProps & { urlArea?: string | null }) {
+export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = null }: PlacesBrowserProps & { urlArea?: string | null }) {
   const [category, setCategory] = useState<string | null>(null); // null = all places
   const [filters, setFilters] = useState<PlaceFilter[]>([]);
   // null = not touched yet, so use ?area= from the address (the map ticket's "See places here")
@@ -45,8 +53,14 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
   const pickArea = (slug: string) => { setAreaChoice(slug); setShowAll(false); };
   const reset = () => { setCategory(null); setFilters([]); setAreaChoice(""); setShowAll(false); search.clear(); };
 
+  const badge = badges.find((b) => b.slug === category);
+  const allBadges = [
+    ...badges.map((b) => ({ category: b.slug as string | null, label: b.name, tagline: b.tagline ?? "" })),
+    { category: null, label: t.allBadge.label, tagline: t.allBadge.tagline },
+  ];
+
   const matching = places.filter(
-    (p) => search.matches(p.id) && inCategory(p, category) && (!area || p.areaSlug === area) && filters.every((f) => PLACE_FILTERS[f](p)),
+    (p) => search.matches(p.id) && inCategory(p, badge) && (!area || p.areaSlug === area) && filters.every((f) => PLACE_FILTERS[f](p)),
   );
   const shown = showAll ? matching : matching.slice(0, FIRST_PAGE);
   const near = area ? ` near ${areaName(area)}` : "";
@@ -55,7 +69,7 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
     <>
       {/* Round "station" badges: 2 per row on phones, 4 on wider screens */}
       <div className="grid grid-cols-2 gap-x-5 gap-y-9 desk:grid-cols-4">
-        {t.badges.map((b) => {
+        {allBadges.map((b) => {
           const on = b.category === category;
           return (
             <button
@@ -107,7 +121,7 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
       </p>
 
       <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
-        {shown.map((p, i) => <PlaceCard key={p.id} place={p} areaName={areaName(p.areaSlug)} pictureVariant={i} />)}
+        {shown.map((p, i) => <PlaceCard key={p.id} place={p} areaName={areaName(p.areaSlug)} categoryLabel={cardLabels[p.categorySlug] ?? p.categorySlug} pictureVariant={i} />)}
       </ul>
 
       {matching.length === 0 && search.active && <NoSearchResults query={search.query} onClear={search.clear} />}

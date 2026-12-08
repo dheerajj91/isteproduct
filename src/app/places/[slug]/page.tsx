@@ -8,6 +8,7 @@ import { Container } from "@/components/ui/Container";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
 import { Strap } from "@/components/ui/Strap";
 import { placesPage as t } from "@/content/site";
+import { cardLabelOf } from "@/lib/categories";
 import { getCategories, getNeighbourhood, getPlace, getPlaces } from "@/lib/data";
 
 /*
@@ -53,7 +54,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
           <PicturePlaceholder variant={1} className="mb-1.5 h-52 md:h-72" />
           <SaveButton placeId={place.id} placeName={place.title} className="absolute top-4 right-4 z-10" />
           <span className="text-xs font-bold text-olive-dark">
-            {(t.cardLabels[place.categorySlug] ?? place.categorySlug).toUpperCase()} · {area?.name}
+            {cardLabelOf(categories, place.categorySlug).toUpperCase()} · {area?.name}
           </span>
           <h1 className="text-[32px] md:text-[40px]">{place.title}</h1>
           <SampleBadge />

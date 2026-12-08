@@ -116,7 +116,9 @@ export const neighbourhoods: Neighbourhood[] = [
 ];
 
 /* ---------------- Categories (PRD 5.1) ----------------
-   Three top-level categories, each with child categories.
+   Three top-level categories, each with child categories. A child can have
+   its own children too (parentId = the parent's id, e.g. "places/cafes").
+   The order here is the order of the badges/chips on the pages.
    To add a new category, add one line here: no page changes needed. */
 const top = (id: string, name: string, contentType: Category["contentType"]): Category => ({
   id,
@@ -125,24 +127,25 @@ const top = (id: string, name: string, contentType: Category["contentType"]): Ca
   parentId: null,
   contentType,
 });
-const child = (parentId: string, name: string, slug: string, contentType: Category["contentType"]): Category => ({
+type Extra = Pick<Category, "shortName" | "tagline" | "cardLabel">;
+const child = (parentId: string, name: string, slug: string, contentType: Category["contentType"], extra: Extra = {}): Category => ({
   id: `${parentId}/${slug}`,
   name,
   slug,
   parentId,
   contentType,
+  ...extra,
 });
 
 export const categories: Category[] = [
   top("places", "Places", "place"),
-  child("places", "Cafes", "cafes", "place"),
-  child("places", "Restaurants", "restaurants", "place"),
-  child("places", "Gaming spaces", "gaming-spaces", "place"),
-  child("places", "Pet-friendly places", "pet-friendly", "place"),
-  child("places", "Date spots", "date-spots", "place"),
-  child("places", "Study spaces", "study-spaces", "place"),
-  child("places", "Hidden gems", "hidden-gems", "place"),
-  child("places", "Outdoors", "outdoors", "place"), // no badge in the design: shown under "All places"
+  child("places", "Cafes", "cafes", "place", { tagline: "chai, not tea", cardLabel: "Cafe" }),
+  child("places", "Restaurants", "restaurants", "place", { tagline: "khaana khazana", cardLabel: "Food" }),
+  child("places", "Study spaces", "study-spaces", "place", { tagline: "padhai chalu", cardLabel: "Study" }),
+  child("places", "Date spots", "date-spots", "place", { tagline: "kuch kuch hota hai", cardLabel: "Date spot" }),
+  child("places", "Gaming spaces", "gaming-spaces", "place", { tagline: "level up", cardLabel: "Gaming" }),
+  child("places", "Pet-friendly places", "pet-friendly", "place", { shortName: "Pet-friendly", tagline: "paws and pav", cardLabel: "Pet-friendly" }),
+  child("places", "Hidden gems", "hidden-gems", "place", { tagline: "chhupa rustom", cardLabel: "Hidden gem" }),
 
   top("events", "Events", "event"),
   child("events", "Concerts", "concerts", "event"),
@@ -354,7 +357,7 @@ export const places: Place[] = [
   place({ id: "pl11", title: "Paint & Chai Terrace", slug: "paint-and-chai-terrace", description: "Rooftop chai with street-art views.",
     areaSlug: "bandra", categorySlug: "cafes", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_ROAD, wifi: true, plugs: true, petFriendly: true }),
   place({ id: "pl12", title: "Bandstand Bench Club", slug: "bandstand-bench-club", description: "Sea-wall sunsets and free buskers.",
-    areaSlug: "bandra", categorySlug: "outdoors", priceRange: "Free", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true }),
+    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true }),
   place({ id: "pl13", title: "Paws on Sand Cafe", slug: "paws-on-sand-cafe", description: "Water bowls, sea breeze, very good boys.",
     areaSlug: "juhu", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true }),
   place({ id: "pl14", title: "Versova Thali House", slug: "versova-thali-house", description: "Fishing-village thali, no menu cards.",

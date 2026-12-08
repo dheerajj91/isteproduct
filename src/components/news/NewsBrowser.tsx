@@ -10,6 +10,7 @@ import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
 import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
 import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
+import { inOption, type CategoryOption } from "@/lib/categories";
 import { isCurrent, STORIES_PER_PAGE } from "@/lib/news";
 import { useSearch } from "@/lib/use-search";
 import { LocalUpdates, type Update } from "./LocalUpdates";
@@ -30,8 +31,8 @@ export type Story = {
 type Props = {
   stories: Story[];
   updates: Update[];
-  /** The chips. For now the PRD's news categories (the team will confirm the final list). */
-  categories: { slug: string; name: string }[];
+  /** The chips: the children of "News" in the category data (the team will confirm the final list). */
+  categories: CategoryOption[];
 };
 
 const chip = "h-11 cursor-pointer rounded-full border-[1.5px] px-5 text-sm";
@@ -43,14 +44,15 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
   const search = useSearch("news"); // searches the stories (the updates column stays as it is)
   const typeSearch = (q: string) => { search.setQuery(q); setLimit(STORIES_PER_PAGE); };
 
-  const matching = stories.filter((s) => search.matches(s.id) && (!category || s.categorySlug === category));
+  const chosen = categories.find((c) => c.slug === category); // undefined = All
+  const matching = stories.filter((s) => search.matches(s.id) && inOption(s.categorySlug, chosen));
   const shown = matching.slice(0, limit);
   const [big, ...small] = shown;
-  // Updates: same topic as the chip, and still valid today
+  // Updates: same topic as the chip (or a sub-topic), and still valid today
   const currentUpdates = updates.filter(
-    (u) => (!category || u.topic === category) && (today === null || isCurrent(u, today)),
+    (u) => inOption(u.topic, chosen) && (today === null || isCurrent(u, today)),
   );
-  const categoryName = categories.find((c) => c.slug === category)?.name ?? null;
+  const categoryName = chosen?.name ?? null;
 
   const pick = (slug: string | null) => { setCategory(slug); setLimit(STORIES_PER_PAGE); };
 

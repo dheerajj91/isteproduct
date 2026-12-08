@@ -7,6 +7,7 @@ import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";
 import { Strap } from "@/components/ui/Strap";
 import { newsPage as t } from "@/content/site";
+import { toOptions } from "@/lib/categories";
 import { getAlerts, getCategories, getNeighbourhoods, getNews } from "@/lib/data";
 
 export const metadata: Metadata = { title: "News · Mumbai Local – मुंबई" };
@@ -17,16 +18,16 @@ export const metadata: Metadata = { title: "News · Mumbai Local – मुं�
   The chips, stories and updates are in src/components/news/.
 */
 export default async function NewsPage() {
-  const [news, alerts, categories, neighbourhoods] = await Promise.all([
+  const [news, alerts, categories, chipCategories, neighbourhoods] = await Promise.all([
     getNews(),
     getAlerts(),
     getCategories("news"),
+    getCategories("news", { childrenOf: "news" }), // the chips: children of "News"
     getNeighbourhoods(),
   ]);
   const nameOf = (list: { slug: string; name: string }[], slug: string | null, fallback = "") =>
     list.find((x) => x.slug === slug)?.name ?? fallback;
-  // Chips: the news categories in the data (only child categories, not "News" itself)
-  const chips = categories.filter((c) => c.parentId !== null).map((c) => ({ slug: c.slug, name: c.name }));
+  const chips = toOptions(categories, chipCategories);
 
   const stories: Story[] = news.map((n) => ({
     id: n.id,
@@ -34,14 +35,14 @@ export default async function NewsPage() {
     title: n.title,
     description: n.description,
     categorySlug: n.categorySlug,
-    categoryName: nameOf(chips, n.categorySlug, n.categorySlug),
+    categoryName: nameOf(categories, n.categorySlug, n.categorySlug),
     areaName: nameOf(neighbourhoods, n.areaSlug, n.areaSlug),
     readMinutes: n.readMinutes,
   }));
   const updates: Update[] = alerts.map((a) => ({
     ...a,
     areaName: nameOf(neighbourhoods, a.areaSlug, t.updates.wholeCity),
-    topicName: nameOf(chips, a.topic, a.topic),
+    topicName: nameOf(categories, a.topic, a.topic),
   }));
 
   return (

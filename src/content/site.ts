@@ -184,23 +184,9 @@ export const eventsPage = {
 export const placesPage = {
   backToMap: "← Back to the map",
   title: "Find your kind of place",
-  // The round "station" badges, in the design's order. category = the
-  // category slug in the data; null = "All places".
-  badges: [
-    { category: "cafes", label: "Cafes", tagline: "chai, not tea" },
-    { category: "restaurants", label: "Restaurants", tagline: "khaana khazana" },
-    { category: "study-spaces", label: "Study spaces", tagline: "padhai chalu" },
-    { category: "date-spots", label: "Date spots", tagline: "kuch kuch hota hai" },
-    { category: "gaming-spaces", label: "Gaming spaces", tagline: "level up" },
-    { category: "pet-friendly", label: "Pet-friendly", tagline: "paws and pav" },
-    { category: "hidden-gems", label: "Hidden gems", tagline: "chhupa rustom" },
-    { category: null, label: "All places", tagline: "sab kuch" },
-  ] as { category: string | null; label: string; tagline: string }[],
-  // Short label on each card, e.g. "CAFE · Colaba"
-  cardLabels: {
-    cafes: "Cafe", restaurants: "Food", "study-spaces": "Study", "date-spots": "Date spot",
-    "gaming-spaces": "Gaming", "pet-friendly": "Pet-friendly", "hidden-gems": "Hidden gem", outdoors: "Outdoors",
-  } as Record<string, string>,
+  // The round "station" badges come from the place categories in the data
+  // (name + tagline). Only the last badge, "All places", is set here.
+  allBadge: { label: "All places", tagline: "sab kuch" },
   filtersLabel: "Filter places",
   filters: {
     free: "Free", u200: "Under ₹200", late: "Open late", wifi: "Wi-Fi",
