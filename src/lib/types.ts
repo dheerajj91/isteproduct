@@ -1,0 +1,78 @@
+/*
+  The SHAPES of our content, based on PRD section 8.1.
+  When the real database arrives, it must return data in these shapes,
+  so the pages and components never need to change.
+*/
+
+/** Content that editors manage moves through these states (PRD 5.3). */
+export type Status = "draft" | "published" | "archived";
+
+/** The three main kinds of listing on the site. */
+export type ContentType = "news" | "event" | "place";
+
+/** A neighbourhood ("Area" in the PRD). */
+export type Neighbourhood = {
+  id: string;
+  name: string; // "Fort / Kala Ghoda"
+  shortName: string; // label on the map pin: "Kala Ghoda"
+  slug: string; // used in web addresses: "fort-kala-ghoda"
+  nameMarathi: string; // "फोर्ट / काला घोडा"
+  region: string; // "South Mumbai"
+  description: string;
+  coordinates: { lat: number; lng: number }; // real-world position
+  // Position on the hand-drawn homepage map (a 600 x 640 drawing).
+  // labelSide: which side of the dot the name label sits on.
+  mapPosition: { x: number; y: number; labelSide: "left" | "right" };
+};
+
+/** A category. Categories can be nested using parentId (PRD 5.1). */
+export type Category = {
+  id: string;
+  name: string; // "Study spaces"
+  slug: string; // "study-spaces"
+  parentId: string | null; // null = top-level category
+  contentType: ContentType;
+};
+
+/** Fields every listing shares (PRD "Content"). */
+type ContentBase = {
+  id: string;
+  title: string;
+  slug: string;
+  description: string; // one-line summary
+  body: string; // the full text
+  areaSlug: string; // which Neighbourhood
+  categorySlug: string; // which Category
+  image: string | null; // null = no photo yet, we show a drawing
+  status: Status;
+  publishedAt: string; // ISO date, e.g. "2026-12-05"
+};
+
+export type NewsItem = ContentBase & {
+  type: "news";
+  readMinutes: number;
+};
+
+export type EventItem = ContentBase & {
+  type: "event";
+  eventDate: string; // "2026-12-12"
+  time: string; // "18:30" (24-hour)
+  venue: string;
+  bookingUrl: string | null;
+  expiresAt: string; // after this date the event is hidden
+};
+
+export type Place = ContentBase & {
+  type: "place";
+  priceRange: "Free" | "Under ₹200" | "₹200-500" | "₹500+";
+};
+
+/** A city alert / update (PRD "Alerts"). */
+export type Alert = {
+  id: string;
+  title: string;
+  message: string;
+  areaSlug: string | null; // null = whole city
+  validFrom: string;
+  validUntil: string;
+};

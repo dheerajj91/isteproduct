@@ -1,26 +1,97 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+  ============================================================
+  DESIGN TOKENS — the ONE place for colours, fonts and shadows.
+  Source: design-reference/Mumbai_Local_homepage_v16.html
+  When the design changes, update the values here and the whole
+  site follows. Each line below becomes Tailwind classes, e.g.
+  --color-cream  ->  bg-cream, text-cream, border-cream
+  --font-display ->  font-display
+  ============================================================
+*/
+@theme {
+  /* Colours */
+  --color-cream: #f7f0df; /* Vintage Cream: page background */
+  --color-paper: #fffbf1; /* Card background */
+  --color-verm: #d95d39; /* Vermilion: primary accent */
+  --color-verm-dark: #ad4224; /* Buttons and links */
+  --color-gold: #e9ac35; /* Marigold: highlights, tape, alert bar */
+  --color-indigo: #344d73; /* Headings, dark sections, footer */
+  --color-night: #22344f; /* Darker indigo */
+  --color-olive: #66834d; /* Secondary accent */
+  --color-olive-dark: #4f6a39; /* Category labels */
+  --color-ink: #20231f; /* Body text */
+  --color-grey: #5a5d55; /* Quiet text */
+  --color-line: #ddd0b3; /* Thin borders */
+  --color-sand: #bfaf8b; /* Chip borders */
+  --color-tape: rgb(233 172 53 / 0.8); /* Sticky-tape strips */
+  --color-taxi: #f6c915; /* Kaali-peeli taxi yellow (doodle) */
+
+  /* Hand-drawn map illustration (sunrise look) */
+  --color-map-sky-1: #fbe7cf;
+  --color-map-sky-2: #f8c98f;
+  --color-map-sky-3: #f2a65a;
+  --color-map-sea-1: #5f95a3;
+  --color-map-sea-2: #344d73;
+  --color-map-shallows: #9ccbc6;
+  --color-map-land: #f7f0df;
+  --color-map-edge: #dccb9f;
+  --color-map-cloud: #fff4e2;
+  --color-map-building: #e3d3ac;
+  --color-map-trail: #8c6b3e;
+
+  /* Fonts (the font files are loaded in src/app/layout.tsx) */
+  --font-sans: var(--font-dm-sans), sans-serif; /* Interface text */
+  --font-display: var(--font-playfair), serif; /* Editorial headings */
+  --font-marathi: var(--font-rozha), serif; /* Devanagari: मुंबई */
+  --font-hand: var(--font-kalam), cursive; /* Handwritten notes */
+
+  /* "Sticker" shadows: a hard offset shadow with no blur */
+  --shadow-sticker: 3px 3px 0 var(--color-ink);
+  --shadow-sticker-lg: 5px 5px 0 var(--color-ink);
+  --shadow-gold: 6px 6px 0 var(--color-gold);
+  --shadow-indigo: 8px 8px 0 var(--color-indigo);
+
+  /* Page width */
+  --container-page: 1232px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+/* Base page styles */
+html {
+  color-scheme: only light;
+  background-color: var(--color-cream);
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background-color: var(--color-cream);
+  /* Faint paper-grain texture from the design */
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 .2 0 0 0 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  line-height: 1.6;
+}
+
+h1,
+h2,
+h3 {
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--color-indigo);
+  line-height: 1.1;
+}
+
+:focus-visible {
+  outline: 3px solid var(--color-verm-dark);
+  outline-offset: 3px;
+}
+
+/* Respect people who turn off animations in their phone/computer settings */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
