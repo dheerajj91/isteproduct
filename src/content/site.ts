@@ -133,6 +133,19 @@ export const myLocal = {
   },
 };
 
+/** The search box on the Events, Places and News pages (PRD R9; not in the design). */
+export const search = {
+  label: "Search",
+  clear: "Clear search",
+  placeholders: {
+    event: "Search events, e.g. jazz",
+    place: "Search places, e.g. chai",
+    news: "Search stories, e.g. Colaba",
+  },
+  noMatch: (q: string) => `Kuch nahi mila for "${q}", bhai. Try another word.`,
+  clearButton: "Clear search",
+};
+
 /** Events page (/events) and event detail pages (/events/[slug]). Text from design v16. */
 export const eventsPage = {
   backToMap: "← Back to the map",

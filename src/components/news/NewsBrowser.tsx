@@ -7,13 +7,17 @@ import { newsPage as t } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Doodle } from "@/components/ui/Doodle";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
+import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
+import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
 import { isCurrent, STORIES_PER_PAGE } from "@/lib/news";
+import { useSearch } from "@/lib/use-search";
 import { LocalUpdates, type Update } from "./LocalUpdates";
 import { StoryLabels } from "./StoryParts";
 
 /** A news story with its area and category names already looked up. */
 export type Story = {
+  id: string;
   slug: string;
   title: string;
   description: string;
@@ -36,8 +40,10 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
   const today = useToday(); // null until the page is running in the browser
   const [category, setCategory] = useState<string | null>(null); // null = All
   const [limit, setLimit] = useState(STORIES_PER_PAGE);
+  const search = useSearch("news"); // searches the stories (the updates column stays as it is)
+  const typeSearch = (q: string) => { search.setQuery(q); setLimit(STORIES_PER_PAGE); };
 
-  const matching = stories.filter((s) => !category || s.categorySlug === category);
+  const matching = stories.filter((s) => search.matches(s.id) && (!category || s.categorySlug === category));
   const shown = matching.slice(0, limit);
   const [big, ...small] = shown;
   // Updates: same topic as the chip, and still valid today
@@ -50,6 +56,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
 
   return (
     <>
+      <SearchBox value={search.query} onChange={typeSearch} placeholder={searchText.placeholders.news} className="mb-5" />
       <div role="group" aria-label={t.browseLabel} className="flex flex-wrap items-center gap-3 border-y border-line py-[26px]">
         <span className="mr-1.5 font-bold">{t.browse}</span>
         {[{ slug: null, name: t.all }, ...categories].map((c) => {
@@ -103,7 +110,8 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
             </div>
           )}
 
-          {matching.length === 0 && (
+          {matching.length === 0 && search.active && <NoSearchResults query={search.query} onClear={search.clear} />}
+          {matching.length === 0 && !search.active && (
             <div className="rounded-xl border-2 border-dashed border-line bg-paper px-4 py-10 text-center font-display text-[22px] font-bold text-indigo">
               <Doodle name="chai" className="mx-auto mb-1.5 h-14 w-14" />
               <p>{t.noStories}</p>

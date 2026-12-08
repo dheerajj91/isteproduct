@@ -15,6 +15,7 @@ const paths = {
     </>
   ),
   step: <path d="M11 7v7h5l3 6M11 10h5M8 13a5.5 5.5 0 1 0 8 6.5" />,
+  search: <path d="M11 4a7 7 0 1 0 0 14a7 7 0 1 0 0-14ZM20 20l-4-4" />,
 };
 // (the "step-free" icon also has a head:)
 const stepHead = <circle cx="11" cy="4" r="2" />;

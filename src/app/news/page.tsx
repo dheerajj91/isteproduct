@@ -29,6 +29,7 @@ export default async function NewsPage() {
   const chips = categories.filter((c) => c.parentId !== null).map((c) => ({ slug: c.slug, name: c.name }));
 
   const stories: Story[] = news.map((n) => ({
+    id: n.id,
     slug: n.slug,
     title: n.title,
     description: n.description,

@@ -5,8 +5,11 @@
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { eventsPage as t } from "@/content/site";
+import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
+import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
 import { DATE_FILTERS, isExpired, type DateFilter } from "@/lib/events";
+import { useSearch } from "@/lib/use-search";
 import type { EventItem } from "@/lib/types";
 import { EventCard } from "./EventCard";
 
@@ -29,11 +32,13 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
   const [areaChoice, setAreaChoice] = useState<string | null>(null);
   const [date, setDate] = useState<DateFilter>("any");
   const area = areaChoice ?? areas.find((a) => a.slug === urlArea)?.slug ?? "";
+  const search = useSearch("event");
 
   const nameOf = (list: Option[], slug: string) => list.find((o) => o.slug === slug)?.name ?? slug;
 
   const shown = events.filter(
     (e) =>
+      search.matches(e.id) &&
       (today === null || !isExpired(e, today)) &&
       (!type || e.categorySlug === type) &&
       (!area || e.areaSlug === area) &&
@@ -42,7 +47,8 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
 
   return (
     <>
-      <div className="mt-5.5 mb-7.5 flex flex-wrap gap-3">
+      <SearchBox look="dark" value={search.query} onChange={search.setQuery} placeholder={searchText.placeholders.event} className="mt-5.5" />
+      <div className="mt-3 mb-7.5 flex flex-wrap gap-3">
         <label className={label}>
           {t.filters.type}
           <select value={type} onChange={(e) => setType(e.target.value)} className={select}>
@@ -82,7 +88,12 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
           />
         ))}
       </div>
-      {shown.length === 0 && <p className="mt-4.5 font-bold">{t.empty}</p>}
+      {shown.length === 0 &&
+        (search.active ? (
+          <NoSearchResults dark query={search.query} onClear={search.clear} />
+        ) : (
+          <p className="mt-4.5 font-bold">{t.empty}</p>
+        ))}
     </>
   );
 }

@@ -6,7 +6,10 @@ import { useState } from "react";
 import { placesPage as t } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Doodle } from "@/components/ui/Doodle";
+import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
+import { search as searchText } from "@/content/site";
 import { FIRST_PAGE, inCategory, PLACE_FILTERS, type PlaceFilter } from "@/lib/places";
+import { useSearch } from "@/lib/use-search";
 import type { Place } from "@/lib/types";
 import { PlaceCard } from "./PlaceCard";
 
@@ -23,6 +26,8 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
   // null = not touched yet, so use ?area= from the address (the map ticket's "See places here")
   const [areaChoice, setAreaChoice] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const search = useSearch("place");
+  const typeSearch = (q: string) => { search.setQuery(q); setShowAll(false); };
 
   const area = areaChoice ?? areas.find((a) => a.slug === urlArea)?.slug ?? "";
   const areaName = (slug: string) => areas.find((a) => a.slug === slug)?.name ?? slug;
@@ -38,10 +43,10 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
     setShowAll(false);
   };
   const pickArea = (slug: string) => { setAreaChoice(slug); setShowAll(false); };
-  const reset = () => { setCategory(null); setFilters([]); setAreaChoice(""); setShowAll(false); };
+  const reset = () => { setCategory(null); setFilters([]); setAreaChoice(""); setShowAll(false); search.clear(); };
 
   const matching = places.filter(
-    (p) => inCategory(p, category) && (!area || p.areaSlug === area) && filters.every((f) => PLACE_FILTERS[f](p)),
+    (p) => search.matches(p.id) && inCategory(p, category) && (!area || p.areaSlug === area) && filters.every((f) => PLACE_FILTERS[f](p)),
   );
   const shown = showAll ? matching : matching.slice(0, FIRST_PAGE);
   const near = area ? ` near ${areaName(area)}` : "";
@@ -72,7 +77,8 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
       </div>
 
       {/* Filter chips + the Area dropdown (styled like a chip) */}
-      <div role="group" aria-label={t.filtersLabel} className="mt-11 mb-4 flex flex-wrap gap-2.5">
+      <SearchBox value={search.query} onChange={typeSearch} placeholder={searchText.placeholders.place} className="mt-11" />
+      <div role="group" aria-label={t.filtersLabel} className="mt-3 mb-4 flex flex-wrap gap-2.5">
         {(Object.keys(t.filters) as PlaceFilter[]).map((f) => {
           const on = filters.includes(f);
           return (
@@ -104,7 +110,8 @@ export function PlacesBrowser({ places, areas, urlArea = null }: PlacesBrowserPr
         {shown.map((p, i) => <PlaceCard key={p.id} place={p} areaName={areaName(p.areaSlug)} pictureVariant={i} />)}
       </ul>
 
-      {matching.length === 0 && (
+      {matching.length === 0 && search.active && <NoSearchResults query={search.query} onClear={search.clear} />}
+      {matching.length === 0 && !search.active && (
         <div className="rounded-xl border-2 border-dashed border-line bg-paper px-4 py-10 text-center font-display text-[22px] font-bold text-indigo">
           <Doodle name="taxi" className="mx-auto mb-1.5 h-[54px] w-[72px]" />
           <p>{t.empty}</p>

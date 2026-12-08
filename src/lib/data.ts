@@ -83,6 +83,35 @@ export async function getPlace(slug: string): Promise<Place | null> {
   return published(dummy.places).find((p) => p.slug === slug) ?? null;
 }
 
+/* ---------- Search (PRD R9) ---------- */
+/**
+ * Find published news, events and/or places whose title or description
+ * contains ALL the words typed (any order, upper/lower case doesn't matter).
+ *   searchContent("chai bandra")        -> everything matching
+ *   searchContent("chai", "place")      -> only places
+ * Returns just the type and id of each match; the page already has the items.
+ * Later this becomes one database search query; nothing else changes.
+ */
+export async function searchContent(
+  query: string,
+  type?: ContentType,
+): Promise<{ type: ContentType; id: string }[]> {
+  const words = query.toLowerCase().split(/\s+/).filter(Boolean);
+  if (words.length === 0) return [];
+  const all = [
+    ...published(dummy.news),
+    ...published(dummy.events),
+    ...published(dummy.places),
+  ];
+  return all
+    .filter((item) => !type || item.type === type)
+    .filter((item) => {
+      const text = `${item.title} ${item.description}`.toLowerCase();
+      return words.every((w) => text.includes(w));
+    })
+    .map((item) => ({ type: item.type, id: item.id }));
+}
+
 /* ---------- Polls ---------- */
 /** All poll questions. The page shows one per day (see pollForDay in browser-data.ts). */
 export async function getPolls(): Promise<Poll[]> {
