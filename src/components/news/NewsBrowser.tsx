@@ -14,19 +14,7 @@ import { inOption, type CategoryOption } from "@/lib/categories";
 import { isCurrent, STORIES_PER_PAGE } from "@/lib/news";
 import { useSearch } from "@/lib/use-search";
 import { LocalUpdates, type Update } from "./LocalUpdates";
-import { StoryLabels } from "./StoryParts";
-
-/** A news story with its area and category names already looked up. */
-export type Story = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  categorySlug: string;
-  categoryName: string;
-  areaName: string;
-  readMinutes: number;
-};
+import { StoryCard, StoryLabels, type Story } from "./StoryParts";
 
 type Props = {
   stories: Story[];
@@ -101,14 +89,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
 
           {small.length > 0 && (
             <div className="mt-8 grid gap-6 desk:grid-cols-2">
-              {small.map((s, i) => (
-                <Link key={s.slug} href={`/news/${s.slug}`} className="block">
-                  <PicturePlaceholder variant={i + 1} className="h-[190px]" />
-                  <StoryLabels areaName={s.areaName} categoryName={s.categoryName} />
-                  <h3 className="text-[22px]">{s.title}</h3>
-                  <small className="text-[13px] text-grey">{t.readTime(s.readMinutes)}</small>
-                </Link>
-              ))}
+              {small.map((s, i) => <StoryCard key={s.slug} story={s} pictureVariant={i + 1} />)}
             </div>
           )}
 

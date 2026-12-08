@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import type { Update } from "@/components/news/LocalUpdates";
-import { NewsBrowser, type Story } from "@/components/news/NewsBrowser";
+import { NewsBrowser } from "@/components/news/NewsBrowser";
+import type { Story } from "@/components/news/StoryParts";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";

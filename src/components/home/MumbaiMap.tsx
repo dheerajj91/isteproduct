@@ -1,6 +1,7 @@
 "use client";
 // Runs in the browser: it reacts to clicks and animates the train.
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { home } from "@/content/site";
 import { Button } from "@/components/ui/Button";
@@ -335,6 +336,10 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
             </Button>
           )}
         </div>
+        {/* Everything about this area on one page */}
+        <Link href={`/neighbourhoods/${stop.slug}`} className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-verm-dark underline underline-offset-4">
+          {home.ticket.explore(stop.shortName)}
+        </Link>
       </div>
     </div>
   );

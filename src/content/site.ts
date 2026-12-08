@@ -64,6 +64,7 @@ export const home = {
     nextEvent: "Next event",
     seePlaces: "See places here",
     seeEvents: "See events here",
+    explore: (area: string) => `Explore ${area} →`, // link to the neighbourhood page
     close: "Close station ticket",
     none: "Nothing yet",
   },
@@ -131,6 +132,21 @@ export const myLocal = {
     cardTodo: (n: number) => `Save 3 places and get a Saturday route (${n}/3).`,
     cardReady: (n: number) => `Your route is ready: ${n} saved spots, one Saturday.`,
   },
+};
+
+/** Neighbourhood pages (/neighbourhoods/[slug], PRD R4; not in the design). */
+export const neighbourhoodPage = {
+  backToMap: "← Back to the map",
+  places: (area: string) => `Places in ${area}`,
+  events: (area: string) => `Upcoming in ${area}`,
+  news: (area: string) => `News from ${area}`,
+  // Links to the full list pages, already filtered to this area
+  allPlaces: "See all with filters →",
+  allEvents: "See all with filters →",
+  noPlaces: "No places here yet. Spotted one? Tell us.",
+  noEvents: "Nothing coming up here right now. Check back soon.",
+  noNews: "No stories from here yet.",
+  sampleNote: "All listings are fictional samples.",
 };
 
 /** The search box on the Events, Places and News pages (PRD R9; not in the design). */

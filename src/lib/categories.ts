@@ -37,6 +37,14 @@ export function inOption(categorySlug: string, option: CategoryOption | undefine
   return !option || option.slugs.includes(categorySlug);
 }
 
+/** Sort items into groups, one per option, in the options' order.
+    Empty groups are left out. Used by the neighbourhood pages. */
+export function groupByOption<T extends { categorySlug: string }>(items: T[], options: CategoryOption[]) {
+  return options
+    .map((o) => ({ slug: o.slug, name: o.name, items: items.filter((i) => o.slugs.includes(i.categorySlug)) }))
+    .filter((g) => g.items.length > 0);
+}
+
 /** The label for a card, e.g. "Cafe": the category's cardLabel, else its name. */
 export function cardLabelOf(all: Category[], slug: string) {
   const c = all.find((x) => x.slug === slug);
