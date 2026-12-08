@@ -10,7 +10,34 @@
   Reading content (events, places, news...) stays in src/lib/data.ts.
 */
 import { createLocalStore, dayNumber, useStore } from "@/lib/browser-store";
-import type { Poll } from "@/lib/types";
+import type { Poll, Submission } from "@/lib/types";
+
+/* ================= Submit a listing (PRD 5.4) ================= */
+
+type StoredSubmission = Submission & { id: string; sentAt: string; status: "pending-review" };
+const submissionsStore = createLocalStore<StoredSubmission[]>("submissions", [], (raw) =>
+  Array.isArray(raw) ? (raw as StoredSubmission[]) : [],
+);
+
+/**
+ * Send a "Submit a listing" form to the editors.
+ * FOR NOW: keeps it in this browser (the last 20) and says it worked.
+ * LATER (backend teammate): replace the inside with a real request, e.g.
+ *   const res = await fetch("/api/submissions", { method: "POST", body: formData });
+ * The server must check everything again, rate-limit, store the images,
+ * and put the submission in the editors' review queue. Nothing is ever
+ * published automatically.
+ */
+export async function submitListing(data: Submission): Promise<{ ok: true; id: string } | { ok: false }> {
+  try {
+    const id = `sub-${Date.now()}`;
+    const saved: StoredSubmission = { ...data, id, sentAt: new Date().toISOString(), status: "pending-review" };
+    submissionsStore.set([...submissionsStore.get(), saved].slice(-20));
+    return { ok: true, id };
+  } catch {
+    return { ok: false };
+  }
+}
 
 /* ================= My Local: saved places ================= */
 

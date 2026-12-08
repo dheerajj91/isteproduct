@@ -28,6 +28,7 @@
   --color-tape: rgb(233 172 53 / 0.8); /* Sticky-tape strips */
   --color-taxi: #f6c915; /* Kaali-peeli taxi yellow (doodle) */
   --color-new-dot: #f29a1f; /* "new" dot on unread local updates */
+  --color-error: #8a1f0b; /* form error messages and invalid field borders */
 
   /* Hand-drawn map illustration. These are the SUNRISE colours; the sunset
      and night versions are further down ("Map time of day"). */

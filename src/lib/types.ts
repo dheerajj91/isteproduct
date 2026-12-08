@@ -103,3 +103,26 @@ export type Alert = {
       so the News page chips can filter updates and stories together. */
   topic: string;
 };
+
+/* ---------- Submissions (PRD 5.4) ---------- */
+
+/** What someone wants to tell the editors about. */
+export type SubmissionType = "event" | "place" | "news" | "other";
+
+/** A supporting image. Only its details for now: the file itself is uploaded by the backend later. */
+export type SubmissionImage = { name: string; type: string; size: number };
+
+/** One "Submit a listing" form, as sent to submitListing(). Never published automatically. */
+export type Submission = {
+  name: string;
+  email: string;
+  phone: string; // "" if not given
+  type: SubmissionType;
+  title: string;
+  description: string;
+  links: string[]; // 0 to 3 web addresses
+  areaSlug: string; // a neighbourhood slug, or "elsewhere"
+  eventDate: string | null; // "2026-12-20", only for events
+  eventTime: string | null; // "18:30", only for events
+  images: SubmissionImage[];
+};

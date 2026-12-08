@@ -85,7 +85,12 @@ export default async function NeighbourhoodPage({ params }: PageProps<"/neighbou
             {t.places(area.name)}
             <Doodle name="chai" className="h-11 w-11 shrink-0" />
           </h2>
-          {placeGroups.length === 0 && <p className="font-bold">{t.noPlaces}</p>}
+          {placeGroups.length === 0 && (
+            <p className="font-bold">
+              {t.noPlaces}{" "}
+              <Link href={`/submit?type=place&area=${area.slug}`} className="text-verm-dark underline underline-offset-4">{t.tellUs}</Link>
+            </p>
+          )}
           {placeGroups.map((g) => (
             <div key={g.slug} className="mb-10">
               <h3 className={groupTitle}>{g.name}</h3>

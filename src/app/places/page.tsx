@@ -60,14 +60,14 @@ export default async function PlacesPage() {
       </Container>
       </section>
 
-      {/* "Spot something?": the design's gold band. The form comes later on /submit. */}
+      {/* "Spot something?": the design's gold band. The button opens /submit with "Place" chosen. */}
       <section className="bg-gold py-14 text-ink [&_:focus-visible]:outline-ink">
         <Container className="flex flex-wrap items-center justify-between gap-6">
           <div className="max-w-[420px]">
             <h2 className="text-[36px] text-ink">{t.spot.title}</h2>
             <p>{t.spot.text}</p>
           </div>
-          <Button href={submitLink.href} variant="dark">{t.spot.button}</Button>
+          <Button href={`${submitLink.href}?type=place`} variant="dark">{t.spot.button}</Button>
         </Container>
       </section>
 
