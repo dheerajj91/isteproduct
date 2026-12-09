@@ -2,7 +2,7 @@
 // Runs in the browser: it reacts to clicks and animates the train.
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { home } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { SaveButton } from "@/components/mylocal/SaveButton";
@@ -290,14 +290,42 @@ function Boat({ x, y, color }: { x: number; y: number; color: "verm" | "gold" })
 
 /* ---------- The ticket that opens when a stop is chosen ---------- */
 function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
-  const { x, y } = stop.mapPosition;
-  // On tablets/laptops: float next to the pin, on whichever side has room.
-  // On phones: slide up from the bottom of the screen instead (see classes).
-  const side = x < 300 ? { left: `calc(${(x / 600) * 100}% + 24px)` } : { right: `calc(${100 - (x / 600) * 100}% + 24px)` };
-  const vertical = y > 400 ? { bottom: `${100 - (y / 640) * 100}%` } : { top: `${(y / 640) * 100}%` };
+  const ref = useRef<HTMLDivElement>(null);
+
+  // Where it goes (the design's placeTk()). On tablets/laptops: centred on the
+  // chosen stop, above it if there's room, else below (else beside it), and
+  // always kept inside the map (8px from its edges). On phones it slides up from the bottom of
+  // the screen instead (see the classes), so nothing is set there.
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const map = el?.closest<HTMLElement>("#home-map");
+    if (!el || !map) return;
+    const place = () => {
+      if (matchMedia("(max-width: 639px)").matches) {
+        el.style.left = el.style.top = "";
+        return;
+      }
+      const dot = map.querySelector('[data-pin][aria-pressed="true"] circle:last-of-type');
+      if (!dot) return;
+      const d = dot.getBoundingClientRect(), f = map.getBoundingClientRect();
+      const w = el.offsetWidth, h = el.offsetHeight;
+      const cx = d.left + d.width / 2 - f.left, cy = d.top + d.height / 2 - f.top;
+      const fitsAbove = cy - h - 16 >= 8, fitsBelow = cy + 20 + h <= f.height - 8;
+      let left = cx - w / 2, top = fitsAbove ? cy - h - 16 : cy + 20; // above the stop, else below it
+      if (!fitsAbove && !fitsBelow) {
+        // No room above or below (a stop in the middle): beside it, on the side with more room
+        left = cx > f.width / 2 ? cx - w - 20 : cx + 20;
+        top = cy - h / 2;
+      }
+      el.style.left = `${Math.min(Math.max(left, 8), f.width - w - 8)}px`;
+      el.style.top = `${Math.max(8, Math.min(top, f.height - h - 8))}px`;
+    };
+    place();
+    addEventListener("resize", place);
+    return () => removeEventListener("resize", place);
+  }, [stop.slug]);
 
   // Move keyboard focus into the ticket when it opens (like the design).
-  const ref = useRef<HTMLDivElement>(null);
   useEffect(() => ref.current?.focus({ preventScroll: true }), [stop.slug]);
 
   return (
@@ -307,8 +335,7 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
       aria-labelledby="ticket-title"
       tabIndex={-1}
       data-ticket
-      style={{ ...side, ...vertical }}
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-auto rounded-t-[18px] border-[2.5px] border-ink bg-paper px-4 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] text-ink shadow-sticker-lg max-sm:top-auto! max-sm:right-0! max-sm:bottom-0! max-sm:left-0! sm:absolute sm:inset-x-auto sm:bottom-auto sm:w-[300px] sm:rounded-[10px] sm:pb-3"
+      className="fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-auto rounded-t-[18px] border-[2.5px] border-ink bg-paper px-4 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] text-ink shadow-sticker-lg max-sm:top-auto! max-sm:right-0! max-sm:bottom-0! max-sm:left-0! sm:absolute sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:w-[300px] sm:overflow-visible sm:rounded-[10px] sm:pb-3"
     >
       <button
         type="button"
