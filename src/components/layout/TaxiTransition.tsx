@@ -12,7 +12,8 @@ import { prefersReducedMotion } from "@/lib/browser-store";
     1. a cream panel with a yellow kaali-peeli taxi slides across the screen
        (3.2 s, slow-fast-slow), the board on its roof shows the destination,
     2. halfway (1.6 s), when the panel covers the whole screen, the new page
-       is swapped in underneath,
+       is swapped in underneath. If the new page is slow to arrive, the taxi
+       waits there (at most 8 s) so you never see the old page again,
     3. the panel slides away and shows the new page.
   Browser Back/Forward buttons: Next.js changes the page at once (it can't
   be held back), so the panel covers the screen straight away, the new
@@ -23,7 +24,21 @@ import { prefersReducedMotion } from "@/lib/browser-store";
 
 const DURATION = 3200; // ms, from the design
 const SWAP_AT = 1600; // ms: swap the page when the screen is covered
-const HALF_RIDE = DURATION - SWAP_AT; // Back/Forward: only the second half
+const HALF_RIDE = DURATION - SWAP_AT; // driving off (and Back/Forward: only this half)
+const WAIT_MAX = 8000; // ms: the longest the taxi waits for a slow page
+
+// The design's slow-fast-slow curve, split in two: speeding up, then slowing down.
+const EASE_IN = "cubic-bezier(.35,0,.7,.4)";
+const EASE_OUT = "cubic-bezier(.3,.6,.65,1)";
+
+// "pom pom" speech bubble timings
+const HORN_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: 0.76 }, { opacity: 1, offset: 0.84 }, { opacity: 1 }]; // pops up as the screen gets covered
+const HORN_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.28 }, { opacity: 0 }]; // already up: goes away
+const HORN_HALF: Keyframe[] = [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.35 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }]; // Back/Forward
+
+const pathOf = (href: string) => new URL(href, location.href).pathname;
+// Wait for an animation to end (also fine if it was cancelled)
+const finished = (a: Animation) => a.finished.then(() => {}, () => {});
 
 /** The station shown on the taxi's roof board for an address like "/events/abc". */
 function stationFor(pathname: string) {
@@ -40,8 +55,11 @@ export function TaxiTransition() {
   // The page on screen, to tell a real page change from a "#section" jump on Back/Forward
   const pathname = usePathname();
   const shownPath = useRef(pathname);
+  // While the taxi waits mid-ride: which page it waits for, and how to stop waiting
+  const arrival = useRef<{ path: string; done: () => void } | null>(null);
   useEffect(() => {
     shownPath.current = pathname;
+    if (arrival.current?.path === pathname) arrival.current.done(); // the new page is on screen
   }, [pathname]);
 
   useEffect(() => {
@@ -49,12 +67,42 @@ export function TaxiTransition() {
     let swapped = false; // ...and the page has already been swapped
     let target = "";
 
+    /** Resolves once the page for `href` is on screen, or after WAIT_MAX. */
+    const waitForPage = (href: string) =>
+      new Promise<void>((resolve) => {
+        if (shownPath.current === pathOf(href)) return resolve();
+        const finish = () => {
+          clearTimeout(timer);
+          arrival.current = null;
+          resolve();
+        };
+        const timer = setTimeout(finish, WAIT_MAX);
+        arrival.current = { path: pathOf(href), done: finish };
+      });
+
+    /** The second half of every ride: from covering the screen to gone on the right.
+        `earlier` = animations holding the panel/horn in place, stopped once this starts. */
+    async function driveOff(hornFrames: Keyframe[], ...earlier: (Animation | undefined)[]) {
+      const w = wrap.current, p = panel.current;
+      if (!w || !p) return;
+      const ride = p.animate([{ transform: "translateX(0)" }, { transform: "translateX(100%)" }], { duration: HALF_RIDE, easing: EASE_OUT });
+      horn.current?.animate(hornFrames, { duration: HALF_RIDE });
+      earlier.forEach((a) => a?.cancel());
+      await finished(ride);
+      w.style.visibility = "";
+      busy = false;
+    }
+
     async function drive(href: string) {
       target = href;
       if (prefersReducedMotion()) return router.push(href);
       if (busy) {
         // Clicked again mid-ride: go to the newest choice
-        if (swapped) router.push(href);
+        if (!swapped) setStation(stationFor(pathOf(href)));
+        else {
+          router.push(href);
+          if (arrival.current) arrival.current.path = pathOf(href);
+        }
         return;
       }
       const w = wrap.current, p = panel.current;
@@ -62,28 +110,21 @@ export function TaxiTransition() {
 
       busy = true;
       swapped = false;
-      setStation(stationFor(new URL(href, location.href).pathname));
+      setStation(stationFor(pathOf(href)));
       w.style.visibility = "visible";
-      const ride = p.animate(
-        [{ transform: "translateX(-100%)" }, { transform: "translateX(100%)" }],
-        { duration: DURATION, easing: "cubic-bezier(.35,0,.65,1)" },
-      );
-      // "pom pom" speech bubble pops up in the middle of the ride
-      horn.current?.animate(
-        [{ opacity: 0 }, { opacity: 0, offset: 0.38 }, { opacity: 1, offset: 0.42 }, { opacity: 1, offset: 0.6 }, { opacity: 0, offset: 0.64 }, { opacity: 0 }],
-        { duration: DURATION },
-      );
-      setTimeout(() => {
-        swapped = true;
-        router.push(target);
-      }, SWAP_AT);
-      try {
-        await ride.finished;
-      } catch {
-        // animation was cancelled: nothing to do
-      }
-      w.style.visibility = "";
-      busy = false;
+
+      // 1. Drive in until the panel covers the screen (it stays there: fill "forwards")
+      const cover = p.animate([{ transform: "translateX(-100%)" }, { transform: "translateX(0)" }], { duration: SWAP_AT, easing: EASE_IN, fill: "forwards" });
+      const hornIn = horn.current?.animate(HORN_IN, { duration: SWAP_AT, fill: "forwards" });
+      await finished(cover);
+
+      // 2. Swap the page underneath, and wait until it has really arrived
+      swapped = true;
+      router.push(target);
+      await waitForPage(target);
+
+      // 3. Drive off and show the new page
+      await driveOff(HORN_OUT, cover, hornIn);
     }
 
     // Catch link clicks before Next.js's <Link> does. Calling preventDefault()
@@ -101,28 +142,14 @@ export function TaxiTransition() {
     };
     // Back/Forward: half ride. The panel starts out covering the screen
     // (so the page swap underneath isn't seen) and drives off to the right.
-    async function halfRide() {
-      const w = wrap.current, p = panel.current;
-      if (!w || !p) return;
+    function halfRide() {
+      const w = wrap.current;
+      if (!w) return;
       busy = true;
       swapped = true;
       setStation(stationFor(location.pathname));
       w.style.visibility = "visible";
-      const ride = p.animate(
-        [{ transform: "translateX(0)" }, { transform: "translateX(100%)" }],
-        { duration: HALF_RIDE, easing: "cubic-bezier(.3,.6,.65,1)" }, // = the slowing-down half of the full ride
-      );
-      horn.current?.animate(
-        [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.35 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }],
-        { duration: HALF_RIDE },
-      );
-      try {
-        await ride.finished;
-      } catch {
-        // animation was cancelled: nothing to do
-      }
-      w.style.visibility = "";
-      busy = false;
+      driveOff(HORN_HALF);
     }
 
     const onPopState = () => {
