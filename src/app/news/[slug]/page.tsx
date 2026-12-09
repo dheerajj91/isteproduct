@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { StoryLabels } from "@/components/news/StoryParts";
 import { Container } from "@/components/ui/Container";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
+import { ShareButtons } from "@/components/ui/ShareButtons";
 import { Strap } from "@/components/ui/Strap";
 import { newsPage as t } from "@/content/site";
 import { getCategories, getNeighbourhood, getNews, getNewsItem } from "@/lib/data";
@@ -54,6 +55,7 @@ export default async function StoryPage({ params }: PageProps<"/news/[slug]">) {
           <PicturePlaceholder variant={0} className="h-[230px] desk:h-[340px]" />
           <StoryLabels areaName={areaName} categoryName={categoryName} />
           <h1 className="mb-2 text-[32px] desk:text-[40px]">{story.title}</h1>
+          <ShareButtons title={story.title} className="mb-4" />
           <p className="mb-5 text-lg text-grey">{story.description}</p>
 
           <dl className="mb-6 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-4">

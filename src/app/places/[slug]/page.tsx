@@ -7,6 +7,7 @@ import { LateNote, PlaceTags, SampleBadge } from "@/components/places/PlaceTags"
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
+import { ShareButtons } from "@/components/ui/ShareButtons";
 import { Strap } from "@/components/ui/Strap";
 import { placesPage as t } from "@/content/site";
 import { cardLabelOf } from "@/lib/categories";
@@ -58,6 +59,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
             {cardLabelOf(categories, place.categorySlug).toUpperCase()} · {area?.name}
           </span>
           <h1 className="text-[32px] md:text-[40px]">{place.title}</h1>
+          <ShareButtons title={place.title} />
           <SampleBadge />
           <p className="text-lg">{place.description}</p>
 

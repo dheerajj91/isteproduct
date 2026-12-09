@@ -135,6 +135,18 @@ export const myLocal = {
   },
 };
 
+/** Share buttons on the Event, Place and News detail pages (PRD R15). */
+export const share = {
+  copy: "Copy link",
+  share: "Share",
+  copied: "Copied!",
+  copiedForScreenReaders: "Link copied",
+  // title = the event, place or story on the page
+  copyLabel: (title: string) => `Copy link to ${title}`,
+  shareLabel: (title: string) => `Share ${title}`,
+  failed: "Signal fail hai, try again", // the design's wording when sharing fails
+};
+
 /** Passport: "I've been here" stamps, the stamp grid, streak and badges (design v16). */
 export const passport = {
   title: "Mumbai Local Passport",

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
+import { ShareButtons } from "@/components/ui/ShareButtons";
 import { Strap } from "@/components/ui/Strap";
 import { eventsPage as t } from "@/content/site";
 import { getCategories, getEvent, getEvents, getNeighbourhood } from "@/lib/data";
@@ -58,6 +59,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
             <PicturePlaceholder variant={1} className="h-52 md:h-72" />
             <em className="self-start rounded bg-gold px-2.5 py-1 text-xs font-bold not-italic">{categoryName}</em>
             <h1 className="text-[32px] text-night md:text-[40px]">{event.title}</h1>
+            <ShareButtons title={event.title} className="-mt-1" />
 
             <dl className="grid gap-x-6 gap-y-3 sm:grid-cols-2">
               {facts.map(([label, value]) => (
