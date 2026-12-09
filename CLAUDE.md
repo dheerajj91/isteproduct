@@ -33,5 +33,6 @@
 
 ## Git
 - Work on the branch `frontend-setup`.
-- Never push to GitHub. Commit only when asked.
+- Push the `frontend-setup` branch to GitHub only when the user asks. Commit only when asked.
+- Never push directly to `main`. Changes reach `main` only through pull requests on GitHub.
 - Ask before any big change.
