@@ -12,6 +12,7 @@ import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
 import { inOption, type CategoryOption } from "@/lib/categories";
 import { isCurrent, STORIES_PER_PAGE } from "@/lib/news";
+import { useFadeInNew } from "@/lib/use-fade-in";
 import { useSearch } from "@/lib/use-search";
 import { LocalUpdates, type Update } from "./LocalUpdates";
 import { StoryCard, StoryLabels, type Story } from "./StoryParts";
@@ -39,6 +40,9 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
   // "See all" and "load more": show more stories, then move keyboard focus to
   // the first new one (the button may disappear, so focus mustn't get lost).
   const storiesRef = useRef<HTMLDivElement>(null);
+  // Stories that newly appear fade in (the big one, and the small cards)
+  useFadeInNew(storiesRef);
+  const smallRef = useFadeInNew<HTMLDivElement>();
   const focusFrom = useRef<number | null>(null);
   const showUpTo = (n: number) => { focusFrom.current = shown.length; setLimit(n); };
   useEffect(() => {
@@ -102,7 +106,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
           </div>
 
           {big && (
-            <Link href={`/news/${big.slug}`} className="block">
+            <Link key={big.slug} href={`/news/${big.slug}`} className="block">
               <PicturePlaceholder variant={0} className="h-[230px] desk:h-[340px]" />
               <StoryLabels areaName={big.areaName} categoryName={big.categoryName} />
               <h3 className="mb-1.5 text-[26px] desk:text-[32px]">{big.title}</h3>
@@ -112,7 +116,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
           )}
 
           {small.length > 0 && (
-            <div className="mt-8 grid gap-6 desk:grid-cols-2">
+            <div ref={smallRef} className="mt-8 grid gap-6 desk:grid-cols-2">
               {small.map((s, i) => <StoryCard key={s.slug} story={s} pictureVariant={i + 1} />)}
             </div>
           )}

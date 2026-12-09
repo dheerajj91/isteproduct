@@ -10,6 +10,7 @@ import { NoSearchResults, SearchBox } from "@/components/ui/SearchBox";
 import { search as searchText } from "@/content/site";
 import type { CategoryOption } from "@/lib/categories";
 import { FIRST_PAGE, inCategory, PLACE_FILTERS, type PlaceFilter } from "@/lib/places";
+import { useFadeInNew } from "@/lib/use-fade-in";
 import { useSearch } from "@/lib/use-search";
 import type { Place } from "@/lib/types";
 import { PlaceCard } from "./PlaceCard";
@@ -36,6 +37,7 @@ export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = nul
   const [showAll, setShowAll] = useState(false);
   // "Show all": the button disappears, so move focus to the first newly shown place.
   const listRef = useRef<HTMLUListElement>(null);
+  useFadeInNew(listRef); // places that newly appear fade in
   const focusNewPlaces = useRef(false);
   useEffect(() => {
     if (!showAll || !focusNewPlaces.current) return;

@@ -10,6 +10,7 @@ import { search as searchText } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
 import { inOption, type CategoryOption } from "@/lib/categories";
 import { DATE_FILTERS, isExpired, type DateFilter } from "@/lib/events";
+import { useFadeInNew } from "@/lib/use-fade-in";
 import { useSearch } from "@/lib/use-search";
 import type { EventItem } from "@/lib/types";
 import { EventCard } from "./EventCard";
@@ -34,6 +35,7 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
   const [date, setDate] = useState<DateFilter>("any");
   const area = areaChoice ?? areas.find((a) => a.slug === urlArea)?.slug ?? "";
   const search = useSearch("event");
+  const gridRef = useFadeInNew<HTMLDivElement>(); // events that newly appear fade in
 
   const nameOf = (list: Option[], slug: string) => list.find((o) => o.slug === slug)?.name ?? slug;
 
@@ -78,7 +80,7 @@ export function EventsBrowser({ events, types, areas, urlArea = null }: EventsBr
         {t.count(shown.length)}
       </p>
 
-      <div className="grid gap-6 desk:grid-cols-3">
+      <div ref={gridRef} className="grid gap-6 desk:grid-cols-3">
         {shown.map((e, i) => (
           <EventCard
             key={e.id}
