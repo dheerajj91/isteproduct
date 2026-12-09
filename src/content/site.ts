@@ -135,6 +135,34 @@ export const myLocal = {
   },
 };
 
+/** Passport: "I've been here" stamps, the stamp grid, streak and badges (design v16). */
+export const passport = {
+  title: "Mumbai Local Passport",
+  stampButton: "I've been here",
+  stampLabel: (place: string) => `I've been here: ${place}`,
+  stamped: (place: string) => `Stamped: ${place}`,
+  unstamped: (place: string) => `Stamp removed: ${place}`,
+  // n = days in a row
+  streak: (n: number) => (n ? `Streak: ${n} day${n === 1 ? "" : "s"} in a row` : "Streak: 0 days. Stamp or save a place today to start one."),
+  stationStamped: "Stamped",
+  stationNotYet: "Not yet",
+  // Words printed on the round stamp
+  stampTop: "MUMBAI LOCAL",
+  stampBottom: "PASSPORT",
+  badgesTitle: "Badges",
+  unlocked: "Unlocked",
+  locked: (rule: string, have: number, need: number) => `Locked: ${rule} (${have}/${need})`,
+  badgeUnlocked: (names: string) => `Badge unlocked: ${names}`,
+  // The badges, by id (the rules that count them are in src/lib/passport.ts)
+  badges: {
+    chai: { name: "Chai Connoisseur", rule: "Stamp 3 cafes" },
+    bandra: { name: "Bandra Regular", rule: "Stamp 3 places in Bandra" },
+    owl: { name: "Night Owl", rule: "Stamp 2 open-late places" },
+    line: { name: "Full Line", rule: (n: number) => `Stamp a place in all ${n} stations` },
+    xpl: { name: "Explorer", rule: "Stamp 10 places" },
+  },
+};
+
 /** Neighbourhood pages (/neighbourhoods/[slug], PRD R4; not in the design). */
 export const neighbourhoodPage = {
   backToMap: "← Back to the map",

@@ -16,6 +16,9 @@ export type SavablePlace = {
   areaName: string;
   /** Map height of its neighbourhood: bigger = further south. Used to order the plan. */
   mapY: number;
+  /** For the passport badges ("Stamp 3 cafes", "Stamp 2 open-late places"). */
+  categorySlug: string;
+  openLate: boolean;
 };
 
 /** Saved places for the plan: the 4 latest, ordered south to north (like the design). */
