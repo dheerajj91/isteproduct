@@ -1,7 +1,7 @@
 "use client";
 // Runs in the browser: it needs today's date, a timer and the buttons.
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { home } from "@/content/site";
 import { Container } from "@/components/ui/Container";
 import { closeAlerts, useAlertsClosed } from "@/lib/browser-data";
@@ -16,6 +16,7 @@ import { toast } from "@/lib/ui-store";
   - Stops moving while the mouse or keyboard is on the bar, while the
     browser tab is hidden, and while it's paused. After you move away it
     waits a full turn on the same alert before moving on.
+  - Changing alert: the old one fades out and the new one fades in.
   - Pause/Play, Next and ✕ (close; remembered in this browser).
   - Only alerts that are valid today are shown. "Today" is only known in
     the browser, so the bar appears once the page is running there.
@@ -23,6 +24,7 @@ import { toast } from "@/lib/ui-store";
 */
 
 const ROTATE_EVERY_MS = 4000;
+const FADE_MS = 300; // how long the old alert takes to fade out (the new one fades in just as fast)
 
 export function AlertBar({ alerts }: { alerts: Alert[] }) {
   const today = useToday();
@@ -30,9 +32,26 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(() => prefersReducedMotion());
   const [holding, setHolding] = useState(false); // mouse or keyboard is on the bar
+  const [fading, setFading] = useState(false); // the old alert is fading out
+  const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
   const current = today === null ? [] : alerts.filter((a) => isCurrent(a, today));
   const count = current.length;
+
+  // Move to the next alert: fade the old one out, swap the text, fade the new one in.
+  // ("Reduce motion" on: swap straight away.)
+  const goNext = useCallback(() => {
+    if (fadeTimer.current) return; // already changing
+    const swap = () => {
+      fadeTimer.current = undefined;
+      setIndex((i) => (i + 1) % count);
+      setFading(false);
+    };
+    if (prefersReducedMotion()) return swap();
+    setFading(true);
+    fadeTimer.current = setTimeout(swap, FADE_MS);
+  }, [count]);
+  useEffect(() => () => clearTimeout(fadeTimer.current), []);
 
   // Next alert after a full turn. Any change (Next, pause, hover...) restarts the wait.
   useEffect(() => {
@@ -40,10 +59,10 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
     let id = setTimeout(function step() {
       // Tab hidden: don't move on, check again later
       if (document.hidden) id = setTimeout(step, ROTATE_EVERY_MS);
-      else setIndex((i) => (i + 1) % count);
+      else goNext();
     }, ROTATE_EVERY_MS);
     return () => clearTimeout(id);
-  }, [index, paused, holding, count]);
+  }, [index, paused, holding, count, goNext]);
 
   if (closed || count === 0) return null;
   const alert = current[index % count];
@@ -63,11 +82,13 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
     >
       <Container className="flex items-center gap-1">
         <b className="mr-1.5 hidden shrink-0 sm:block">{home.alertLabel}</b>
-        <p className="min-w-0 flex-1 py-1.5">{alert.message}</p>
+        <p className={`min-w-0 flex-1 py-1.5 transition-opacity duration-300 ${fading ? "opacity-0" : "opacity-100"}`}>
+          {alert.message}
+        </p>
         <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)} className={button}>
           {paused ? home.alertButtons.play : home.alertButtons.pause}
         </button>
-        <button type="button" onClick={() => setIndex((i) => (i + 1) % count)} className={button}>
+        <button type="button" onClick={goNext} className={button}>
           {home.alertButtons.next}
         </button>
         <button
