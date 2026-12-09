@@ -59,8 +59,8 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* On phones, 92px of space at the bottom so the tab bar never covers the footer (as in the design) */}
       <body className="flex min-h-screen flex-col max-desk:pb-[92px]">
         <DoodleDefs />
-        {/* The stations (map order) for the passport stamps, on every page */}
-        <StationsProvider stations={neighbourhoods.map((n) => ({ slug: n.slug, shortName: n.shortName }))}>
+        {/* The stations (map order) and places for the passport stamps and badges, on every page */}
+        <StationsProvider stations={neighbourhoods.map((n) => ({ slug: n.slug, shortName: n.shortName }))} places={savable}>
           <Navbar />
           <main className="flex-1">{children}</main>
           <Footer />

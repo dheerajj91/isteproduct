@@ -1,23 +1,28 @@
 "use client";
 import { createContext, useContext, type ReactNode } from "react";
+import type { PassportPlace } from "@/lib/passport";
 
 /*
-  The stations (neighbourhoods) in map order, shared with every passport
-  piece: a stamp shows its station's short name, and its colour and tilt
-  come from the station's position, like the design.
-  The layout loads them once (through getNeighbourhoods()) and puts them here.
+  What every passport piece needs to know, shared once from the layout
+  (loaded through getNeighbourhoods() and getPlaces()):
+  - the stations (neighbourhoods) in map order: a stamp shows its station's
+    short name, and its colour and tilt come from the station's position;
+  - the places, so the badge rules can count cafes, open-late places, etc.
 */
 
 export type Station = { slug: string; shortName: string };
 
-const StationsContext = createContext<Station[]>([]);
+const PassportContext = createContext<{ stations: Station[]; places: PassportPlace[] }>({ stations: [], places: [] });
 
-export function StationsProvider({ stations, children }: { stations: Station[]; children: ReactNode }) {
-  return <StationsContext.Provider value={stations}>{children}</StationsContext.Provider>;
+export function StationsProvider({ stations, places, children }: { stations: Station[]; places: PassportPlace[]; children: ReactNode }) {
+  return <PassportContext.Provider value={{ stations, places }}>{children}</PassportContext.Provider>;
 }
 
 /** All stations, in map order. */
-export const useStations = () => useContext(StationsContext);
+export const useStations = () => useContext(PassportContext).stations;
+
+/** All places, with what the badge rules need. */
+export const usePassportPlaces = () => useContext(PassportContext).places;
 
 /** One station and its position (index), or null if unknown. */
 export function useStation(slug: string) {

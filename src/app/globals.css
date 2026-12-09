@@ -125,6 +125,17 @@
       transform: scale(1);
     }
   }
+  /* Passport: confetti when a badge unlocks (each piece sets --x, --y, --r) */
+  --animate-confetti: confetti 1.7s ease-out forwards;
+  @keyframes confetti {
+    40% {
+      transform: translate(calc(var(--x) * 0.6), var(--y)) rotate(calc(var(--r) * 0.5));
+    }
+    to {
+      transform: translate(var(--x), 420px) rotate(var(--r));
+      opacity: 0;
+    }
+  }
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   @keyframes pulse-ring {
     from {
