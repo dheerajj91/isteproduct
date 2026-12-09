@@ -1,6 +1,7 @@
 import { brand, footer, submitLink } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
+import { BackToTopButton } from "./BackToTopButton";
 
 export function Footer() {
   return (
@@ -16,10 +17,7 @@ export function Footer() {
           <a href={footer.contact.href} className="text-sm font-bold underline underline-offset-4">
             {footer.contact.label}
           </a>
-          <Button href="#top" variant="light">
-            <span aria-hidden="true">↑</span>
-            {footer.backToTop}
-          </Button>
+          <BackToTopButton />
         </div>
 
         <p className="text-[13px] opacity-85">{footer.lastTrain}</p>

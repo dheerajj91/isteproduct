@@ -52,7 +52,8 @@ export function Navbar() {
   const pathname = usePathname();
 
   return (
-    <header id="top">
+    // tabIndex -1: the footer's "Back to top" can move keyboard focus here
+    <header id="top" tabIndex={-1} className="outline-none">
       <Container className="flex h-[76px] items-center justify-between gap-3 desk:h-[88px]">
         {/* Logo */}
         <Link href="/" className="shrink-0">
