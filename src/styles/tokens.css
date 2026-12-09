@@ -1,0 +1,55 @@
+/*
+ * Layer 1: primitive design tokens.
+ *
+ * Raw brand values taken from the v10 prototype. Components should not use
+ * these directly; they use the role-based tokens in theme.css. Change a brand
+ * colour or font here and it updates everywhere that role is used.
+ */
+
+:root {
+  /* Brand palette */
+  --c-cream: #f7f0df;
+  --c-paper: #fffbf1;
+  --c-vermilion: #d95d39;
+  --c-vermilion-dark: #ad4224;
+  --c-gold: #e9ac35;
+  --c-yellow: #f6c915;
+  --c-indigo: #344d73;
+  --c-night: #22344f;
+  --c-olive: #66834d;
+  --c-olive-dark: #4f6a39;
+  --c-ink: #20231f;
+  --c-grey: #5a5d55;
+  --c-line: #ddd0b3;
+
+  /* Night palette (used by the night phase in theme.css) */
+  --c-night-surface: #262335;
+  --c-night-raised: #312e41;
+  --c-night-text: #f1eadb;
+  --c-night-muted: #bdbac8;
+  --c-night-line: #4b4762;
+  --c-night-heading: #cfdbf2;
+  --c-night-accent: #f4a07c;
+  --c-night-accent-alt: #b5d39a;
+  --c-night-shadow: #14121d;
+
+  /* Fonts: the --font-* sources are injected by next/font (src/lib/fonts.ts) */
+  --font-body: var(--font-dm-sans), "DM Sans", sans-serif;
+  --font-heading: var(--font-playfair), "Playfair Display", serif;
+  --font-devanagari: var(--font-rozha), "Rozha One", "Noto Serif Devanagari", serif;
+  --font-handwritten: var(--font-kalam), "Kalam", cursive;
+
+  /* Paper grain behind the whole site */
+  --texture-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .28 0 0 0 0 .15 .2 0 0 0 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+
+  /* Motion */
+  --duration-phase: 1.5s;
+
+  /*
+   * Layout. The mobile breakpoint (860px) also appears in tailwind.css
+   * (--breakpoint-nav) and in CSS Modules' @media queries, because CSS
+   * variables cannot be used inside media queries. Change all three together.
+   */
+  --page-max: 1232px;
+  --mobile-nav-height: 92px;
+}

@@ -1,0 +1,61 @@
+/*
+ * Layer 2: role-based tokens and time-of-day phases.
+ *
+ * Components (Tailwind classes and CSS Modules alike) use only these names.
+ * A phase changes what a role means, so no component ever needs a
+ * phase-specific selector.
+ *
+ * <html data-phase="dawn|day|golden|night"> is set before first paint by
+ * the inline script in src/app/layout.tsx (see src/lib/phase.ts).
+ * With no attribute set, the default ("day") values below apply.
+ */
+
+:root {
+  color-scheme: light;
+
+  --surface: var(--c-cream); /* page background */
+  --surface-raised: var(--c-paper); /* cards, stickers, panels */
+  --text: var(--c-ink);
+  --text-muted: var(--c-grey);
+  --heading: var(--c-indigo);
+  --accent: var(--c-vermilion-dark); /* links, focus rings, hover */
+  --accent-alt: var(--c-olive-dark); /* category labels */
+  --border: var(--c-line);
+  --highlight: var(--c-gold);
+
+  /* Primary action buttons stay vermilion in every phase */
+  --action: var(--c-vermilion-dark);
+  --action-text: #fff;
+
+  /* Hand-drawn "sticker" outlines and hard offset shadows */
+  --sticker-border: var(--c-ink);
+  --sticker-shadow: var(--c-ink);
+}
+
+html[data-phase="dawn"] {
+  --surface: #fbeedf;
+  --surface-raised: #fff6ea;
+  --border: #e6d2b8;
+}
+
+html[data-phase="golden"] {
+  --surface: #f7e7c6;
+  --surface-raised: #fff5de;
+  --border: #e3ce9c;
+}
+
+html[data-phase="night"] {
+  color-scheme: dark;
+
+  --surface: var(--c-night-surface);
+  --surface-raised: var(--c-night-raised);
+  --text: var(--c-night-text);
+  --text-muted: var(--c-night-muted);
+  --heading: var(--c-night-heading);
+  --accent: var(--c-night-accent);
+  --accent-alt: var(--c-night-accent-alt);
+  --border: var(--c-night-line);
+
+  --sticker-border: var(--c-night-heading);
+  --sticker-shadow: var(--c-night-shadow);
+}
