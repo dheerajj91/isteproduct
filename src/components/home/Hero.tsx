@@ -11,7 +11,7 @@ import type { MapStop } from "./MumbaiMap";
 */
 export function Hero({ stops }: { stops: MapStop[] }) {
   return (
-    <Container className="grid gap-x-14 gap-y-5 pt-7 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:grid-rows-[auto_1fr] lg:items-start">
+    <Container className="grid gap-x-14 gap-y-5 pt-7 pb-14 lg:grid-cols-[minmax(0,1fr)_minmax(0,640px)] lg:grid-rows-[auto_auto] lg:items-start">
       {/* Intro */}
       <div className="lg:col-start-1 lg:row-start-1">
         <div className="flex items-start gap-1.5">
@@ -25,7 +25,7 @@ export function Hero({ stops }: { stops: MapStop[] }) {
         <p className="max-w-[30ch] text-lg leading-normal">
           {brand.tagline} <span lang="mr">{brand.taglineMarathi}</span>
         </p>
-        <p className="mt-2.5 text-sm font-semibold text-grey">{home.mapHint}</p>
+        <p className="mt-2.5 text-sm font-semibold text-grey lg:text-lg">{home.mapHint}</p>
       </div>
 
       {/* Map (right) + gossip card (left, below the intro) */}
