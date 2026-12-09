@@ -1,14 +1,18 @@
 "use client";
+import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { myLocal } from "@/content/site";
+import { Button } from "@/components/ui/Button";
 import { clearSavedPlaces, toggleSavedPlace, useSavedPlaceIds } from "@/lib/browser-data";
 import { useStore } from "@/lib/browser-store";
-import { closeMyLocal, myLocalPanel, toast } from "@/lib/ui-store";
+import { closeMyLocal, myLocalPanel, requestMapRoute, toast } from "@/lib/ui-store";
 
 /** What the panel needs to know about each place (looked up in the layout). */
 export type SavablePlace = {
   id: string;
   title: string;
+  /** Its neighbourhood: which map stop the "Show on map" train drives to. */
+  areaSlug: string;
   areaName: string;
   /** Map height of its neighbourhood: bigger = further south. Used to order the plan. */
   mapY: number;
@@ -43,6 +47,17 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
     closeMyLocal();
   };
 
+  // "Show on map": close the panel and hand the route to the homepage map.
+  // On another page the button is a link to Home, so the taxi takes you there first.
+  const onHome = usePathname() === "/";
+  const showOnMap = () => {
+    requestMapRoute({
+      stops: route.map((p, i) => ({ areaSlug: p.areaSlug, title: p.title, slot: myLocal.plan.slots[i] })),
+      fromOtherPage: !onHome,
+    });
+    close();
+  };
+
   // While open: lock page scrolling, focus the close button, keep Tab inside
   // the panel, Escape closes. On close, focus goes back where it was.
   useEffect(() => {
@@ -58,7 +73,7 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
         return;
       }
       if (e.key !== "Tab" || !panelRef.current) return;
-      const f = [...panelRef.current.querySelectorAll<HTMLElement>("button:not([disabled])")];
+      const f = [...panelRef.current.querySelectorAll<HTMLElement>("button:not([disabled]), a[href]")];
       if (!f.length) return;
       const first = f[0], last = f[f.length - 1], cur = document.activeElement;
       if (!panelRef.current.contains(cur) || (e.shiftKey && cur === first)) {
@@ -147,6 +162,17 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
                 </li>
               ))}
             </ol>
+          )}
+          {/* The train drives the plan on the homepage map (needs at least 1 saved place) */}
+          {route.length > 0 && !onHome ? (
+            // The link's click (mouse or Enter) bubbles up to this wrapper, which hands over the route
+            <span onClick={showOnMap} className="contents">
+              <Button href="/" className="mt-1">{myLocal.plan.showOnMap}</Button>
+            </span>
+          ) : (
+            <Button onClick={showOnMap} disabled={route.length === 0} className="mt-1 disabled:cursor-not-allowed disabled:opacity-50">
+              {myLocal.plan.showOnMap}
+            </Button>
           )}
         </section>
 

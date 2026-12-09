@@ -6,10 +6,11 @@ import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 
 import { home } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { SaveButton } from "@/components/mylocal/SaveButton";
-import { prefersReducedMotion } from "@/lib/browser-store";
+import { prefersReducedMotion, useStore } from "@/lib/browser-store";
 import { distanceKm, formatKm } from "@/lib/geo";
 import { MAP_TIME_MODES, useAutoMapTime, type MapTimeMode } from "@/lib/map-theme";
 import type { Neighbourhood } from "@/lib/types";
+import { mapRoute, toast } from "@/lib/ui-store";
 
 /*
   The hand-drawn map of Mumbai from the design (v16).
@@ -147,6 +148,21 @@ function driveTrain(rails: Rails, train: SVGGElement, junction: number, now: Ref
   raf = requestAnimationFrame(step);
   return () => cancelAnimationFrame(raf);
 }
+
+/** How far the train travels from `from` to `to` (same trip plan as driveTrain; the design's dst()). */
+function tripLength(from: RailPos, to: RailPos, junction: number) {
+  if (from.track === to.track) return Math.abs(from.l - to.l);
+  const offBranch = from.track === "main" ? Math.abs(from.l - junction) : from.l;
+  const ontoBranch = to.track === "main" ? Math.abs(to.l - junction) : to.l;
+  return offBranch + ontoBranch;
+}
+
+/* ---------- My Local "Show on map" route (the design's runRoute()) ---------- */
+const ROUTE_AFTER_TAXI = 1700; // ms: came from another page, let the taxi drive off first
+const ROUTE_AFTER_SCROLL = 600; // ms: after scrolling to the map
+const ROUTE_PAUSE = 900; // ms: at each stop after the train arrives
+const ROUTE_BOUNCE = 420; // ms: the train's little arrival bounce
+const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 /* ---------- "You are here" marker (for the gossip card's "Where am I?") ----------
    Same maths as the design: the marker sits in the real direction of you
@@ -365,8 +381,18 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
   const autoTime = useAutoMapTime();
   const time = timeMode === "auto" ? autoTime : timeMode;
 
-  // Picking a stop: highlight it, send the train, open its ticket.
+  // A running "Show on map" route: its ticket number (a new number cancels the
+  // old route) and the stop it chose last.
+  const routeTicket = useRef(0);
+  const routeStop = useRef<number | null>(null);
+  const cancelRoute = () => {
+    routeTicket.current++;
+    routeStop.current = null;
+  };
+
+  // Picking a stop: highlight it, send the train, open its ticket. Stops a running route.
   const choose = (i: number) => {
+    cancelRoute();
     onSelect(i);
     setTicketOpen(true);
   };
@@ -418,6 +444,54 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
     firstRun.current = false;
     return driveTrain(rails, train, layout.current.junction, trainPos, target, instant);
   }, [selected, stops]);
+
+  /* --- My Local "Show on map": the train drives the saved places, stop by stop ---
+     Same steps and timings as the design's runRoute(). */
+  const route = useStore(mapRoute);
+  useEffect(() => {
+    if (!route) return;
+    mapRoute.set(null); // take it, so it plays only once
+    routeTicket.current++;
+    routeStop.current = null;
+    const my = routeTicket.current;
+    const alive = () => my === routeTicket.current;
+    const plan = route.stops
+      .map((s) => ({ ...s, index: stops.findIndex((st) => st.slug === s.areaSlug) }))
+      .filter((s) => s.index >= 0);
+
+    (async () => {
+      const reduce = prefersReducedMotion();
+      if (route.fromOtherPage) await wait(reduce ? 200 : ROUTE_AFTER_TAXI);
+      if (!alive()) return;
+      setTicketOpen(false);
+      document.getElementById("home-map")?.scrollIntoView({ block: "center", behavior: reduce ? "auto" : "smooth" });
+      await wait(reduce ? 0 : ROUTE_AFTER_SCROLL);
+
+      for (const stop of plan) {
+        if (!alive()) return;
+        // How long this leg takes: the train's drive (0.8 to 3.4 s), its bounce, then a pause
+        const rails = { main: mainRail.current, juhu: juhuRail.current, powai: powaiRail.current };
+        let d = 0;
+        if (rails.main && rails.juhu && rails.powai) {
+          layout.current ??= railPositions(rails as Rails, stops);
+          d = tripLength(trainPos.current, layout.current.stopsOnRails[stop.index], layout.current.junction);
+        }
+        toast(`${stop.slot}: ${stop.title}`);
+        routeStop.current = stop.index;
+        onSelect(stop.index);
+        await wait(reduce || d < 1 ? ROUTE_PAUSE : Math.min(3400, 800 + d * 6) + ROUTE_BOUNCE + ROUTE_PAUSE);
+      }
+      if (alive()) routeStop.current = null; // finished
+    })();
+  }, [route, stops, onSelect]);
+
+  // The stop changed by something else (e.g. the gossip's "Show on map"): stop the route.
+  useEffect(() => {
+    if (routeStop.current !== null && selected !== routeStop.current) cancelRoute();
+  }, [selected]);
+
+  // Leaving the page stops the route too.
+  useEffect(() => () => cancelRoute(), []);
 
   const youSpot = you && stops[you.stopIndex] ? youMarker(stops[you.stopIndex], you) : null;
   const youStop = you ? stops[you.stopIndex]?.mapPosition : undefined;

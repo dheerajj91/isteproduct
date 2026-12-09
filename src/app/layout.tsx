@@ -44,7 +44,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   const [places, neighbourhoods] = await Promise.all([getPlaces(), getNeighbourhoods()]);
   const savable: SavablePlace[] = places.map((p) => {
     const area = neighbourhoods.find((n) => n.slug === p.areaSlug);
-    return { id: p.id, title: p.title, areaName: area?.name ?? p.areaSlug, mapY: area?.mapPosition.y ?? 0 };
+    return { id: p.id, title: p.title, areaSlug: p.areaSlug, areaName: area?.name ?? p.areaSlug, mapY: area?.mapPosition.y ?? 0 };
   });
 
   return (
