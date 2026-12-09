@@ -7,6 +7,7 @@ import { PlaceCard } from "@/components/places/PlaceCard";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
 import { neighbourhoodPage as t } from "@/content/site";
+import { cardsInGroup, Group, GroupedGrid, inGroup } from "@/components/neighbourhoods/GroupedGrid";
 import { cardLabelOf, groupByOption, toOptions } from "@/lib/categories";
 import { getCategories, getEvents, getNeighbourhood, getNeighbourhoods, getNews, getPlaces } from "@/lib/data";
 
@@ -91,16 +92,18 @@ export default async function NeighbourhoodPage({ params }: PageProps<"/neighbou
               <Link href={`/submit?type=place&area=${area.slug}`} className="text-verm-dark underline underline-offset-4">{t.tellUs}</Link>
             </p>
           )}
-          {placeGroups.map((g) => (
-            <div key={g.slug} className="mb-10">
-              <h3 className={groupTitle}>{g.name}</h3>
-              <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
-                {g.items.map((p, i) => (
-                  <PlaceCard key={p.id} place={p} areaName={area.name} categoryLabel={cardLabelOf(categories, p.categorySlug)} pictureVariant={i} />
-                ))}
-              </ul>
-            </div>
-          ))}
+          <GroupedGrid columns={4}>
+            {placeGroups.map((g) => (
+              <Group key={g.slug} columns={4} count={g.items.length} className="mb-10">
+                <h3 className={`${groupTitle} ${inGroup}`}>{g.name}</h3>
+                <ul className={`grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6 ${cardsInGroup}`}>
+                  {g.items.map((p, i) => (
+                    <PlaceCard key={p.id} place={p} areaName={area.name} categoryLabel={cardLabelOf(categories, p.categorySlug)} pictureVariant={i} />
+                  ))}
+                </ul>
+              </Group>
+            ))}
+          </GroupedGrid>
           {places.length > 0 && (
             <Link href={`/places?area=${area.slug}`} className={`${moreLink} text-verm-dark`}>{t.allPlaces}</Link>
           )}
@@ -129,14 +132,16 @@ export default async function NeighbourhoodPage({ params }: PageProps<"/neighbou
             <Doodle name="vadapav" className="h-11 w-11 shrink-0" />
           </h2>
           {newsGroups.length === 0 && <p className="font-bold">{t.noNews}</p>}
-          {newsGroups.map((g) => (
-            <div key={g.slug} className="mb-10 last:mb-0">
-              <h3 className={groupTitle}>{g.name}</h3>
-              <div className="grid gap-6 desk:grid-cols-3">
-                {g.items.map((n, i) => <StoryCard key={n.id} story={story(n)} pictureVariant={i} />)}
-              </div>
-            </div>
-          ))}
+          <GroupedGrid columns={3}>
+            {newsGroups.map((g) => (
+              <Group key={g.slug} columns={3} count={g.items.length} className="mb-10 last:mb-0">
+                <h3 className={`${groupTitle} ${inGroup}`}>{g.name}</h3>
+                <div className={`grid gap-6 desk:grid-cols-3 ${cardsInGroup}`}>
+                  {g.items.map((n, i) => <StoryCard key={n.id} story={story(n)} pictureVariant={i} />)}
+                </div>
+              </Group>
+            ))}
+          </GroupedGrid>
           <p className="mt-10 text-[13px] text-grey">{t.sampleNote}</p>
         </Container>
       </section>

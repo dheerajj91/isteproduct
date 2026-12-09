@@ -6,6 +6,7 @@ import { neighbourhoodPage as t } from "@/content/site";
 import { useToday } from "@/lib/browser-store";
 import { isExpired } from "@/lib/events";
 import type { EventItem } from "@/lib/types";
+import { cardsInGroup, Group as GroupBox, GroupedGrid, inGroup } from "./GroupedGrid";
 
 type Group = { slug: string; name: string; items: EventItem[] };
 
@@ -18,14 +19,18 @@ export function AreaEvents({ groups, areaName }: { groups: Group[]; areaName: st
 
   if (upcoming.length === 0) return <p className="font-bold">{t.noEvents}</p>;
 
-  return upcoming.map((g) => (
-    <div key={g.slug} className="mb-10 last:mb-0">
-      <h3 className="mb-4 text-xl text-cream">{g.name}</h3>
-      <div className="grid gap-6 desk:grid-cols-3">
-        {g.items.map((e, i) => (
-          <EventCard key={e.id} event={e} categoryName={g.name} areaName={areaName} pictureVariant={i} />
-        ))}
-      </div>
-    </div>
-  ));
+  return (
+    <GroupedGrid columns={3}>
+      {upcoming.map((g) => (
+        <GroupBox key={g.slug} columns={3} count={g.items.length} className="mb-10 last:mb-0">
+          <h3 className={`mb-4 text-xl text-cream ${inGroup}`}>{g.name}</h3>
+          <div className={`grid gap-6 desk:grid-cols-3 ${cardsInGroup}`}>
+            {g.items.map((e, i) => (
+              <EventCard key={e.id} event={e} categoryName={g.name} areaName={areaName} pictureVariant={i} />
+            ))}
+          </div>
+        </GroupBox>
+      ))}
+    </GroupedGrid>
+  );
 }
