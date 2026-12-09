@@ -87,7 +87,7 @@ export function dayKey(d: Date) {
 }
 
 /** Days in a row with a stamp or save, ending today (or yesterday, if nothing yet today). */
-export function streak(days: string[], today = new Date()) {
+export function streak(days: string[], today: Date) {
   const set = new Set(days);
   const d = new Date(today);
   if (!set.has(dayKey(d))) d.setDate(d.getDate() - 1);

@@ -2,6 +2,7 @@
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { myLocal } from "@/content/site";
+import { PassportSection } from "@/components/passport/PassportSection";
 import { Button } from "@/components/ui/Button";
 import { clearSavedPlaces, toggleSavedPlace, useSavedPlaceIds } from "@/lib/browser-data";
 import { useStore } from "@/lib/browser-store";
@@ -178,6 +179,9 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
             </Button>
           )}
         </section>
+
+        {/* Mumbai Local Passport: streak, station stamps, badges */}
+        <PassportSection places={places} />
 
         {/* Clear all, with a "are you sure?" step */}
         <div className="mt-5.5 flex flex-wrap items-center gap-2.5">
