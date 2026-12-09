@@ -162,6 +162,13 @@ Published places, sorted by name.
       "slug": "chai-stop",
       "description": "Cutting chai.",
       "address": "Hill Road",
+      "price_range": "Under ₹200",
+      "noise_level": "buzzy",
+      "open_late_note": null,
+      "wifi": true,
+      "plugs": null,
+      "pet_friendly": false,
+      "step_free": null,
       "created_at": "2026-12-08T21:56:13.433653+00:00",
       "updated_at": "2026-12-08T21:56:13.433653+00:00",
       "area": { "id": "0492f49e-…", "name": "Bandra", "slug": "bandra" },
@@ -172,6 +179,15 @@ Published places, sorted by name.
   "meta": { "page": 1, "limit": 20, "total": 1, "total_pages": 1 }
 }
 ```
+
+**Place details.** These seven fields are optional. `null` always means **not known**. It never means "no".
+
+| Field | Values |
+| --- | --- |
+| `price_range` | `"Free"`, `"Under ₹200"`, `"₹200-500"`, `"₹500+"` or `null` |
+| `noise_level` | `"quiet"`, `"buzzy"`, `"loud"` or `null` |
+| `open_late_note` | Short text when the place is open late, e.g. `"till 1am"`. `null` = not open late, or not known |
+| `wifi`, `plugs`, `pet_friendly`, `step_free` | `true`, `false` or `null` |
 
 ### `GET /api/places/:id`
 
@@ -347,7 +363,7 @@ Sends a visitor enquiry. No sign-in needed.
 | `400 invalid_request` | Body is not a JSON object |
 | `413` | Body over 4 KB |
 | `415` | Not sent as JSON |
-| `429 rate_limited` | More than **5 submissions per 15 minutes** from one IP. Show "please try again later" |
+| `429 rate_limited` | More than **5 submissions per 15 minutes** from one client (see [Rate limiting](#rate-limiting)). Show "please try again later" |
 
 Nothing about stored enquiries is ever returned. `GET /api/enquiries` is `405`. Only the administrator can read enquiries, through `/api/admin/enquiries`.
 
@@ -372,10 +388,15 @@ if (!res.ok) {
 There is exactly **one administrator**. There is no sign-up endpoint and there are no visitor or editor accounts. The developer creates the admin account (see [Manual setup](#manual-setup)).
 
 How sessions work:
-- **Login:** the session lives in **HTTP-only cookies** set by `POST /api/admin/login`.
+- **Login:** the session lives in cookies set by `POST /api/admin/login` (`sb-<project>-auth-token`, split into `.0`, `.1`... when long). Their flags (`src/lib/supabase/cookie-options.ts`):
+  - **`HttpOnly`**: page JavaScript cannot read them, so an XSS bug cannot steal the session. Browser code must therefore never use the Supabase client for admin work; it calls `/api/admin/...`.
+  - **`Secure`** in production (HTTPS only). Off in `npm run dev` so http://localhost works. For a production build served over plain HTTP on your own machine only, set `AUTH_COOKIE_SECURE=false`.
+  - **`SameSite=Lax`**, `Path=/`.
+  - **`Max-Age` 7 days**, renewed on every refresh: after 7 days without using the CMS, the admin signs in again.
 - **Same app:** in the browser, the cookies are sent automatically with every `fetch` to `/api/...`.
 - **Different origin:** a frontend on another origin would need `credentials: "include"`. This is not set up, and not needed while both run in the same Next.js app.
-- **Refresh:** sessions are refreshed automatically on each admin request.
+- **Refresh:** sessions are refreshed automatically on each admin page request, and the new cookies get the same flags.
+- **Framing:** `/admin` pages send `Content-Security-Policy: frame-ancestors 'none'` and `X-Frame-Options: DENY`, so no other site can show them in a frame (clickjacking). Every response sends `X-Content-Type-Options: nosniff` and `Referrer-Policy: strict-origin-when-cross-origin`; production adds `Strict-Transport-Security: max-age=31536000`. Set in `next.config.ts`.
 
 Every endpoint under `/api/admin/` (except `login` and `logout`) checks, on the server, on every request, that:
 1. The session is valid. Otherwise **`401 unauthorized`**.
@@ -406,7 +427,7 @@ On top of that, the database's Row Level Security blocks every write by anyone b
 | `400` | Email or password missing |
 | `401` | Wrong email or password. The message is the same for both |
 | `403` | Valid account, but not the administrator. No session is kept |
-| `429` | More than 10 attempts per 15 minutes from one IP |
+| `429` | More than 10 attempts per 15 minutes from one client, or for one email address from anywhere. A successful admin sign-in clears that account's count. See [Rate limiting](#rate-limiting) |
 
 ### `POST /api/admin/logout`
 
@@ -484,6 +505,13 @@ Example (`POST /api/admin/places` → `201`):
     "slug": "chai-stop",
     "description": "Cutting chai.",
     "address": "Hill Road",
+    "price_range": "Under ₹200",
+    "noise_level": null,
+    "open_late_note": null,
+    "wifi": true,
+    "plugs": null,
+    "pet_friendly": null,
+    "step_free": null,
     "image_path": "places/5b357fe4-c71b-4f14-8284-cc9e71c5f2d2.png",
     "status": "draft",
     "created_at": "2026-12-08T21:56:13.433653+00:00",
@@ -503,6 +531,8 @@ JSON body with the fields below.
 - **`status`** defaults to `draft`.
 
 Returns **`201`** with the full record.
+
+**Places and events** with `category_ids`: the record and its categories are saved in **one database transaction** (`admin_save_tagged_item`, migration 004). If any part fails, nothing is saved: there is never a new place without its categories, or an edited place that lost its old categories.
 
 ### Edit: `PATCH /api/admin/<resource>/:id`
 
@@ -545,6 +575,13 @@ Notation:
 | `slug` | slug | Optional on create, unique |
 | `description` | text | Nullable, max 5000 |
 | `address` | text | Nullable, max 300 |
+| `price_range` | `Free` `Under ₹200` `₹200-500` `₹500+` | Nullable. `null` = not known |
+| `noise_level` | `quiet` `buzzy` `loud` | Nullable. `null` = not known |
+| `open_late_note` | text | Nullable, max 200. Only when open late |
+| `wifi` | boolean | Nullable. `true`, `false`, or `null` = not known |
+| `plugs` | boolean | Nullable, as `wifi` |
+| `pet_friendly` | boolean | Nullable, as `wifi` |
+| `step_free` | boolean | Nullable, as `wifi` |
 | `image_path` | image path | Nullable |
 | `status` | `draft` `published` `archived` | Default `draft` |
 | `category_ids` | uuid[] | Optional, max 20. **Replaces** all tags. Must be **place** categories. `[]` removes all |
@@ -722,6 +759,30 @@ Enquiries contain personal data. Show them only on authenticated admin screens.
 | POST GET DELETE | `/api/admin/images` | Admin |
 | GET | `/api/admin/enquiries` | Admin |
 
+## Rate limiting
+
+`POST /api/admin/login` and `POST /api/enquiries` are rate-limited. The counters are kept in the database (`public.rate_limits`, migration 003), so they are shared by every server instance (including serverless functions) and survive restarts. Only the server can read or change them (service role). If the database cannot be reached, each server instance falls back to counting in its own memory and logs an error.
+
+| Endpoint | Limit (per 15 minutes) | Counted per |
+| --- | --- | --- |
+| `POST /api/enquiries` | 5 | client |
+| `POST /api/admin/login` | 10 | client |
+| `POST /api/admin/login` | 10 | account (email, stored only as a SHA-256 hash) |
+
+**Who is "a client"?** Headers like `X-Forwarded-For` can be typed in by anyone, so they are only used when a proxy you control wrote them. Set the **`TRUSTED_PROXY`** environment variable to match the hosting:
+
+| `TRUSTED_PROXY` | Use when | Client address taken from |
+| --- | --- | --- |
+| unset or `none` (default) | Local development; a Node server reachable directly from the internet | Nothing: forwarding headers are ignored and **all visitors share one counter**. Safe but strict; in production a warning is logged |
+| `vercel` | Hosted on Vercel (its edge overwrites these headers) | `X-Real-IP`, else the first `X-Forwarded-For` entry |
+| `1` to `9` | Behind that many reverse proxies of your own that each **append** to `X-Forwarded-For` (e.g. nginx `$proxy_add_x_forwarded_for`), and the app is not reachable around them | The entry that many places from the right; anything further left was sent by the visitor and is ignored |
+
+Getting it wrong in the trusting direction lets anyone bypass the limits, so if unsure leave it unset. IPv6 clients are counted per /64 network.
+
+**Known trade-off:** the per-account limit means someone who knows the admin email can keep the admin locked out (`429`) by sending wrong passwords. It lasts at most 15 minutes after their last attempt. Supabase Auth also has its own sign-in limit (`auth.rate_limit.sign_in_sign_ups`); because sign-in runs on the server, Supabase counts the server's address for it.
+
+**Password policy:** the hosted project should require at least 12 characters (Dashboard → Authentication → Providers → Email → minimum password length). The local stack still uses `minimum_password_length = 6` in `supabase/config.jsonc`; changing it is optional for local work.
+
 ## Manual setup
 
 1. **Start Supabase:** `npx supabase start`. Then copy `.env.example` to `.env.local` and fill it in from `npx supabase status -o env`.
@@ -730,7 +791,7 @@ Enquiries contain personal data. Show them only on authenticated admin screens.
 
 ## Testing
 
-- `npm run test:db`: pgTAP database security tests (90).
-- `npm run test:api`: API tests (49). Needs `npm run dev` running and the local stack.
+- `npm run test:db`: pgTAP database tests: `001_security` (schema, permissions, storage) and `002_atomic_writes_rate_limits` (migrations 003 and 004).
+- `npm run test:api`: API tests. Needs `npm run dev` running and the local stack. The tests clear the login and enquiry rate-limit counters in the local database before tests that need them; they do not fake client IP headers.
   - **No admin yet:** the tests create a temporary admin and remove it afterwards.
   - **Admin exists:** set `TEST_ADMIN_EMAIL` and `TEST_ADMIN_PASSWORD` to that account.

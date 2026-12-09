@@ -7,7 +7,7 @@
 // temporary non-admin account, and content whose slugs start with
 // "zz-apitest-". All are removed at the end of each test file.
 
-import { randomBytes, randomInt } from "node:crypto";
+import { randomBytes } from "node:crypto";
 
 import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
@@ -33,14 +33,23 @@ export const service = createClient(SUPABASE_URL, SERVICE_KEY, {
 });
 
 /**
- * A tiny HTTP client with its own cookie jar (like one browser) and its own
- * fake client IP, so the per-IP rate limits of one test do not affect another.
+ * Rate limits (src/lib/api/rate-limit.ts) are shared counters in the LOCAL
+ * database. The tests do not fake client IP headers to get a fresh counter
+ * (the server ignores them unless TRUSTED_PROXY says a proxy wrote them).
+ * Instead they clear the login and enquiry counters before tests that send
+ * many requests. Only counters are removed, never content.
  */
+export async function resetRateLimits() {
+  for (const prefix of ["login:", "enquiry:"]) {
+    const { error } = await service.from("rate_limits").delete().like("key", `${prefix}%`);
+    if (error) throw error;
+  }
+}
+
+/** A tiny HTTP client with its own cookie jar, like one browser. */
 export class Browser {
   constructor() {
     this.cookies = new Map();
-    // A random address, so rate-limit buckets never collide between runs.
-    this.ip = `10.${randomInt(0, 255)}.${randomInt(0, 255)}.${randomInt(1, 254)}`;
   }
 
   cookieHeader() {
@@ -61,7 +70,7 @@ export class Browser {
 
   /** Request helper. Returns { status, body, headers }. */
   async req(method, path, { json, form, headers = {} } = {}) {
-    const init = { method, headers: { "x-forwarded-for": this.ip, ...headers } };
+    const init = { method, headers: { ...headers } };
     if (this.cookies.size) init.headers.cookie = this.cookieHeader();
     if (json !== undefined) {
       init.headers["content-type"] = "application/json";
@@ -163,10 +172,23 @@ export async function cleanup() {
 /** A Browser signed in as the admin through POST /api/admin/login. */
 export async function adminBrowser() {
   const admin = await getAdmin();
+  await resetRateLimits();
   const b = new Browser();
   const res = await b.post("/api/admin/login", { email: admin.email, password: admin.password });
   if (res.status !== 200) throw new Error(`Admin login failed: ${res.status} ${JSON.stringify(res.body)}`);
   return b;
+}
+
+/**
+ * A supabase-js client signed in directly (not through the API) as `user`.
+ * Used to call database functions the way a signed-in caller could, to test
+ * what Row Level Security and the functions themselves allow.
+ */
+export async function signedInClient(user) {
+  const client = createClient(SUPABASE_URL, ANON_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
+  const { error } = await client.auth.signInWithPassword({ email: user.email, password: user.password });
+  if (error) throw error;
+  return client;
 }
 
 /**

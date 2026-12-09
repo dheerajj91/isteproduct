@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-  
+
   "graphql_public": {
           Tables: {
             [_ in never]: never
@@ -55,7 +55,7 @@ isOneToOne: false
                     "created_at"?: string,"description"?: string | null,"display_order"?: number,"id"?: string,"image_path"?: string | null,"name"?: string,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"categories": {
                   Row: {
@@ -69,7 +69,7 @@ isOneToOne: false
                     "category_type"?: Database["public"]['Enums']["category_type"],"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"enquiries": {
                   Row: {
@@ -83,7 +83,7 @@ isOneToOne: false
                     "created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"phone"?: string
                   }
                   Relationships: [
-                    
+
                   ]
                 },"event_categories": {
                   Row: {
@@ -165,14 +165,14 @@ isOneToOne: false
                   ]
                 },"places": {
                   Row: {
-                    "address": string | null,"area_id": string,"created_at": string,"description": string | null,"id": string,"image_path": string | null,"name": string,"slug": string,"status": Database["public"]['Enums']["content_status"],"updated_at": string
+                    "address": string | null,"area_id": string,"created_at": string,"description": string | null,"id": string,"image_path": string | null,"name": string,"noise_level": Database["public"]['Enums']["place_noise_level"] | null,"open_late_note": string | null,"pet_friendly": boolean | null,"plugs": boolean | null,"price_range": Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status": Database["public"]['Enums']["content_status"],"step_free": boolean | null,"updated_at": string,"wifi": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"area_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name": string,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"updated_at"?: string
+                    "address"?: string | null,"area_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name": string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
                   }
                   Update: {
-                    "address"?: string | null,"area_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name"?: string,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"updated_at"?: string
+                    "address"?: string | null,"area_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name"?: string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -195,7 +195,21 @@ isOneToOne: false
                     "created_at"?: string,"display_name"?: string,"id"?: string,"singleton"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
-                    
+
+                  ]
+                },"rate_limits": {
+                  Row: {
+                    "hits": number,"key": string,"reset_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "hits": number,"key": string,"reset_at": string
+                  }
+                  Update: {
+                    "hits"?: number,"key"?: string,"reset_at"?: string
+                  }
+                  Relationships: [
+
                   ]
                 },"stories": {
                   Row: {
@@ -229,10 +243,17 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            [_ in never]: never
+            "admin_save_tagged_item":
+{ Args: { "p_category_ids": (string)[],"p_id": string,"p_table": string,"p_values": Json }; Returns: string
+                           },
+"rate_limit_hit":
+{ Args: { "p_key": string,"p_max": number,"p_window_seconds": number }; Returns: {
+              "allowed": boolean,"retry_after_seconds": number
+            }[]
+                           }
           }
           Enums: {
-            "alert_severity": "info"|"warning"|"critical","category_type": "place"|"event","content_status": "draft"|"published"|"archived"
+            "alert_severity": "info"|"warning"|"critical","category_type": "place"|"event","content_status": "draft"|"published"|"archived","place_noise_level": "quiet"|"buzzy"|"loud","place_price_range": "Free"|"Under â‚¹200"|"â‚¹200-500"|"â‚¹500+"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -348,11 +369,11 @@ export type CompositeTypes<
 export const Constants = {
   "graphql_public": {
           Enums: {
-            
+
           }
         },"public": {
           Enums: {
-            "alert_severity": ["info", "warning", "critical"],"category_type": ["place", "event"],"content_status": ["draft", "published", "archived"]
+            "alert_severity": ["info", "warning", "critical"],"category_type": ["place", "event"],"content_status": ["draft", "published", "archived"],"place_noise_level": ["quiet", "buzzy", "loud"],"place_price_range": ["Free", "Under â‚¹200", "â‚¹200-500", "â‚¹500+"]
           }
         }
 } as const

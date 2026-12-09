@@ -32,7 +32,11 @@ function toValues(fields: FieldDef[], row: Row | null, imageUrlField?: string): 
           raw && imageUrlField ? ({ path: raw as string, url: row?.[imageUrlField] as string } satisfies Uploaded) : null;
         break;
       case "select":
-        values[f.name] = (raw as string) ?? f.options[0]?.value ?? "";
+        // With emptyLabel, null shows as the empty choice ("Not known").
+        values[f.name] = (raw as string) ?? (f.emptyLabel !== undefined ? "" : (f.options[0]?.value ?? ""));
+        break;
+      case "yesno":
+        values[f.name] = raw === true ? "yes" : raw === false ? "no" : "";
         break;
       default:
         values[f.name] = (raw as string | null) ?? "";
@@ -73,7 +77,10 @@ function toPayload(fields: FieldDef[], values: Values, isNew: boolean) {
         body[f.name] = fromLocalInput(String(v));
         break;
       case "select":
-        body[f.name] = v;
+        body[f.name] = f.emptyLabel !== undefined && v === "" ? null : v;
+        break;
+      case "yesno":
+        body[f.name] = v === "yes" ? true : v === "no" ? false : null;
         break;
       case "categories":
         body.category_ids = v;
@@ -410,8 +417,16 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
         );
       case "select":
         return (
-          <Field key={f.name} label={f.label} htmlFor={fid} error={err}>
+          <Field
+            key={f.name}
+            label={f.label}
+            htmlFor={fid}
+            optional={f.emptyLabel !== undefined}
+            error={err}
+            help={f.help}
+          >
             <select {...common} className="adm-select" value={str} onChange={(e) => set(f.name, e.target.value)}>
+              {f.emptyLabel !== undefined ? <option value="">{f.emptyLabel}</option> : null}
               {f.options.map((o) => (
                 <option key={o.value} value={o.value}>
                   {o.label}
@@ -419,6 +434,46 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
               ))}
             </select>
           </Field>
+        );
+      case "yesno":
+        return (
+          <fieldset
+            key={f.name}
+            className="adm-field"
+            style={{ border: 0, padding: 0, margin: 0 }}
+            aria-describedby={err ? `${fid}-error` : undefined}
+          >
+            <legend className="adm-label" style={{ marginBottom: 6 }}>
+              {f.label}
+              <span className="adm-label-opt">Optional</span>
+            </legend>
+            <div className="adm-segment">
+              {(
+                [
+                  ["yes", "Yes"],
+                  ["no", "No"],
+                  ["", "Not known"],
+                ] as const
+              ).map(([value, label]) => (
+                <label key={value || "unknown"}>
+                  <input
+                    type="radio"
+                    name={f.name}
+                    value={value}
+                    checked={str === value}
+                    onChange={() => set(f.name, value)}
+                  />
+                  {label}
+                </label>
+              ))}
+            </div>
+            {f.help ? <p className="adm-help">{f.help}</p> : null}
+            {err ? (
+              <p id={`${fid}-error`} className="adm-error">
+                {err}
+              </p>
+            ) : null}
+          </fieldset>
         );
       case "categories": {
         const selected = (values[f.name] as string[]) ?? [];

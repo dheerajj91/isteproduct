@@ -1,27 +1,30 @@
 import { checkSameOrigin } from "@/lib/api/admin-auth";
-import { clientIp, fail, handle, ok, readJsonBody } from "@/lib/api/http";
-import { rateLimit } from "@/lib/api/rate-limit";
+import { fail, handle, ok, readJsonBody } from "@/lib/api/http";
+import { clientId, rateLimit, resetRateLimit } from "@/lib/api/rate-limit";
+import { loginAccountKey, loginClientKey } from "@/lib/api/rate-limit-keys";
 import { str } from "@/lib/api/validation";
 import { createSessionClient } from "@/lib/supabase/server";
 
+const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
+const MAX_PER_CLIENT = 10; // attempts from one client (IP or IPv6 /64)
+const MAX_PER_ACCOUNT = 10; // attempts for one email address, from anywhere
+
 // POST /api/admin/login   body: { email, password }
-// Signs the administrator in. The session is stored in HTTP-only cookies set
-// on this response; later admin requests from the same browser send them back.
+// Signs the administrator in. The session is stored in HttpOnly cookies set
+// on this response (see src/lib/supabase/cookie-options.ts); later admin
+// requests from the same browser send them back.
 // There is no sign-up endpoint: the admin account is created by the developer.
+//
+// Two limits, both shared by every server instance:
+// - per client: slows one attacker trying many passwords or many accounts;
+// - per account: slows guessing one account's password from many addresses.
+//   A successful admin sign-in clears it.
 export const POST = handle("POST /api/admin/login", async (request: Request) => {
   const crossSite = checkSameOrigin(request);
   if (crossSite) return crossSite;
 
-  const limit = rateLimit(`login:${clientIp(request)}`, 10, 15 * 60 * 1000);
-  if (!limit.allowed) {
-    return fail(
-      429,
-      "rate_limited",
-      "Too many sign-in attempts. Please wait and try again.",
-      { retry_after_seconds: limit.retryAfterSeconds },
-      { "Retry-After": String(limit.retryAfterSeconds) },
-    );
-  }
+  const byClient = await rateLimit(loginClientKey(clientId(request)), MAX_PER_CLIENT, WINDOW_MS);
+  if (!byClient.allowed) return tooMany(byClient.retryAfterSeconds);
 
   const body = await readJsonBody(request, 4 * 1024);
   if (body instanceof Response) return body;
@@ -36,6 +39,10 @@ export const POST = handle("POST /api/admin/login", async (request: Request) => 
       },
     });
   }
+
+  const accountKey = loginAccountKey(email);
+  const byAccount = await rateLimit(accountKey, MAX_PER_ACCOUNT, WINDOW_MS);
+  if (!byAccount.allowed) return tooMany(byAccount.retryAfterSeconds);
 
   const supabase = await createSessionClient();
   const { data, error } = await supabase.auth.signInWithPassword({ email, password });
@@ -57,9 +64,20 @@ export const POST = handle("POST /api/admin/login", async (request: Request) => 
     return fail(403, "forbidden", "This account is not the site administrator.");
   }
 
+  await resetRateLimit(accountKey);
   return ok({
     user: { id: data.user.id, email: data.user.email },
     profile,
     session_expires_at: data.session?.expires_at ?? null,
   });
 });
+
+function tooMany(retryAfterSeconds: number) {
+  return fail(
+    429,
+    "rate_limited",
+    "Too many sign-in attempts. Please wait and try again.",
+    { retry_after_seconds: retryAfterSeconds },
+    { "Retry-After": String(retryAfterSeconds) },
+  );
+}

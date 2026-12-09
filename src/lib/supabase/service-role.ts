@@ -8,10 +8,11 @@ import { getSupabaseUrl } from "./env";
 /**
  * SERVICE ROLE client: bypasses Row Level Security.
  *
- * Used for exactly one thing: inserting a validated visitor enquiry
- * (POST /api/enquiries). The database only lets service_role insert
- * enquiries. Do NOT use it for admin features: those must run as the
- * signed-in admin so RLS keeps protecting the data.
+ * Used for exactly two things: inserting a validated visitor enquiry
+ * (POST /api/enquiries; the database only lets service_role insert
+ * enquiries), and the shared rate-limit counters (src/lib/api/rate-limit.ts,
+ * table public.rate_limits). Do NOT use it for admin features: those must
+ * run as the signed-in admin so RLS keeps protecting the data.
  *
  * The "server-only" import makes the build fail if this file is ever
  * imported into browser code.

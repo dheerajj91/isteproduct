@@ -14,8 +14,12 @@ export const AREA_COLUMNS = "id, name, slug, description, image_path, display_or
 
 const AREA_REF = "area:areas(id, name, slug)";
 
+// Optional details of a place (002_place_attributes.sql). null = not known.
+const PLACE_ATTRIBUTE_COLUMNS =
+  "price_range, noise_level, open_late_note, wifi, plugs, pet_friendly, step_free";
+
 export const PLACE_COLUMNS =
-  `id, name, slug, description, address, image_path, created_at, updated_at, ${AREA_REF}, place_categories(category:categories(id, name, slug))` as const;
+  `id, name, slug, description, address, ${PLACE_ATTRIBUTE_COLUMNS}, image_path, created_at, updated_at, ${AREA_REF}, place_categories(category:categories(id, name, slug))` as const;
 
 export const EVENT_COLUMNS =
   `id, title, slug, description, start_time, end_time, ticket_url, image_path, created_at, updated_at, ${AREA_REF}, venue:places(id, name, slug, address), event_categories(category:categories(id, name, slug))` as const;

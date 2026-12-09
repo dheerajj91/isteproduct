@@ -4,15 +4,19 @@
 import assert from "node:assert/strict";
 import { after, before, describe, test } from "node:test";
 
+import { loginAccountKey } from "../../src/lib/api/rate-limit-keys.ts";
 import {
   adminBrowser,
+  BASE,
   cleanup,
   Browser,
   days,
   getAdmin,
   getStranger,
   removeContentFixtures,
+  resetRateLimits,
   service,
+  signedInClient,
   strangerBrowser,
   TEST_PREFIX,
   uid,
@@ -32,6 +36,38 @@ before(async () => {
 after(cleanup);
 
 const SAMPLE_ID = "00000000-0000-4000-8000-000000000000";
+const SESSION_MAX_AGE = 7 * 24 * 60 * 60; // src/lib/supabase/cookie-options.ts
+
+/** The Set-Cookie lines for the Supabase session cookies, parsed. */
+function sessionCookies(res) {
+  return res.headers
+    .getSetCookie()
+    .filter((line) => /^sb-[^=]*-auth-token/.test(line))
+    .map((line) => {
+      const [pair, ...attrs] = line.split(";").map((p) => p.trim());
+      const flags = new Map(
+        attrs.map((a) => {
+          const eq = a.indexOf("=");
+          return eq < 0 ? [a.toLowerCase(), true] : [a.slice(0, eq).toLowerCase(), a.slice(eq + 1)];
+        }),
+      );
+      return { name: pair.slice(0, pair.indexOf("=")), value: pair.slice(pair.indexOf("=") + 1), flags, line };
+    });
+}
+
+/** Every session cookie is HttpOnly, SameSite=Lax, Path=/ and has the expected Max-Age. */
+function assertSessionFlags(cookies, maxAge) {
+  assert.ok(cookies.length > 0, "a session cookie was written");
+  for (const c of cookies) {
+    assert.equal(c.flags.get("httponly"), true, `HttpOnly: ${c.line}`);
+    assert.equal(String(c.flags.get("samesite")).toLowerCase(), "lax", `SameSite=Lax: ${c.line}`);
+    assert.equal(c.flags.get("path"), "/", `Path=/: ${c.line}`);
+    assert.equal(Number(c.flags.get("max-age")), maxAge, `Max-Age: ${c.line}`);
+    // The dev server is plain http: Secure is only added in production.
+    if (BASE_IS_HTTP_DEV) assert.equal(c.flags.has("secure"), false, `no Secure over http dev: ${c.line}`);
+  }
+}
+const BASE_IS_HTTP_DEV = BASE.startsWith("http://localhost");
 const PROTECTED = [
   ["GET", "/api/admin/me"],
   ["GET", "/api/admin/enquiries"],
@@ -87,25 +123,73 @@ describe("authentication and authorization", () => {
     const res = await b.post("/api/admin/login", { email: s.email, password: s.password });
     assert.equal(res.status, 403);
     assert.equal((await b.get("/api/admin/me")).status, 401, "session cookies were cleared");
+    const removed = sessionCookies(res);
+    assert.ok(removed.length > 0, "the cookies set during sign-in are removed again");
+    for (const c of removed) assert.equal(Number(c.flags.get("max-age")), 0, c.line);
   });
 
-  test("admin login sets an HTTP-only session; /me identifies the admin", async () => {
+  test("admin login sets HttpOnly, SameSite=Lax, 7-day session cookies; /me identifies the admin", async () => {
     const { email, password } = await getAdmin();
     const b = new Browser();
     const res = await b.post("/api/admin/login", { email, password });
     assert.equal(res.status, 200);
     assert.equal(res.body.data.user.email, email);
-    const setCookie = res.headers.getSetCookie().join("\n");
-    assert.match(setCookie, /sb-.*-auth-token/);
+    assertSessionFlags(sessionCookies(res), SESSION_MAX_AGE);
     const me = await b.get("/api/admin/me");
     assert.equal(me.status, 200);
     assert.equal(me.body.data.user.email, email);
   });
 
-  test("logout ends the session", async () => {
+  test("logout ends the session and removes the cookies", async () => {
     const b = await adminBrowser();
-    assert.equal((await b.post("/api/admin/logout")).status, 200);
+    const res = await b.post("/api/admin/logout");
+    assert.equal(res.status, 200);
+    for (const c of sessionCookies(res)) assert.equal(Number(c.flags.get("max-age")), 0, c.line);
+    assert.equal(b.cookies.size, 0, "no session cookie is left in the browser");
     assert.equal((await b.get("/api/admin/me")).status, 401);
+  });
+
+  test("a session refreshed by the /admin proxy keeps the same cookie flags", async () => {
+    // Make the stored access token look expired, so the proxy must refresh it.
+    const b = await adminBrowser();
+    const names = [...b.cookies.keys()].filter((n) => /^sb-.*-auth-token(\.\d+)?$/.test(n)).sort();
+    const base = names[0].replace(/\.\d+$/, "");
+    const raw = names.map((n) => b.cookies.get(n)).join("");
+    const session = JSON.parse(Buffer.from(raw.replace(/^base64-/, ""), "base64url").toString("utf8"));
+    session.expires_at = Math.floor(Date.now() / 1000) - 60;
+    for (const n of names) b.cookies.delete(n);
+    b.cookies.set(base, "base64-" + Buffer.from(JSON.stringify(session)).toString("base64url"));
+
+    const res = await b.get("/admin");
+    assert.equal(res.status, 200, "the admin page still opens");
+    assertSessionFlags(sessionCookies(res).filter((c) => Number(c.flags.get("max-age")) !== 0), SESSION_MAX_AGE);
+    assert.equal((await b.get("/api/admin/me")).status, 200, "the refreshed session works for the API");
+  });
+
+  test("admin pages cannot be framed by other sites; security headers are set", async () => {
+    for (const path of ["/admin/login", "/admin"]) {
+      const res = await fetch(BASE + path, { redirect: "manual" });
+      assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors none/, path);
+      assert.equal(res.headers.get("x-frame-options"), "DENY", path);
+      assert.equal(res.headers.get("x-content-type-options"), "nosniff", path);
+    }
+    const pub = await fetch(BASE + "/api/areas");
+    assert.equal(pub.headers.get("x-content-type-options"), "nosniff");
+    assert.equal(pub.headers.get("referrer-policy"), "strict-origin-when-cross-origin");
+    assert.equal(pub.headers.get("x-frame-options"), null, "public routes are not blocked from framing");
+  });
+
+  test("a successful admin sign-in clears that account's failed-attempt counter", async () => {
+    await resetRateLimits();
+    const { email, password } = await getAdmin();
+    const b = new Browser();
+    assert.equal((await b.post("/api/admin/login", { email, password: "wrong-password" })).status, 401);
+    const key = loginAccountKey(email);
+    const before = await service.from("rate_limits").select("hits").eq("key", key).maybeSingle();
+    assert.equal(before.data?.hits, 1, "the failed attempt was counted for the account");
+    assert.equal((await b.post("/api/admin/login", { email, password })).status, 200);
+    const after = await service.from("rate_limits").select("hits").eq("key", key).maybeSingle();
+    assert.equal(after.data, null, "the counter was cleared");
   });
 
   test("cross-site write requests are refused even with a valid session", async () => {
@@ -279,5 +363,85 @@ describe("content lifecycle", () => {
     assert.ok(res.body.data.some((e) => e.email === email));
     assert.ok(res.body.meta.total >= 1);
     await service.from("enquiries").delete().eq("email", email);
+  });
+});
+
+describe("atomic content + category writes", () => {
+  const categoriesOf = async (table, id) => {
+    const junction = table === "places" ? "place_categories" : "event_categories";
+    const fk = table === "places" ? "place_id" : "event_id";
+    const { data, error } = await service.from(junction).select("category_id").eq(fk, id);
+    if (error) throw error;
+    return data.map((r) => r.category_id).sort();
+  };
+
+  test("a PATCH whose row change fails leaves the categories untouched", async () => {
+    const cat = (await admin.post("/api/admin/categories", { name: `${P} Keep`, category_type: "place" })).body.data;
+    const a = (await admin.post("/api/admin/places", { name: `${P} Atomic A`, area_id: bandra.id, category_ids: [cat.id] })).body.data;
+    const b = (await admin.post("/api/admin/places", { name: `${P} Atomic B`, area_id: bandra.id })).body.data;
+
+    // Duplicate slug + clearing categories: the row write fails, so nothing changes.
+    const res = await admin.patch(`/api/admin/places/${a.id}`, { slug: b.slug, category_ids: [] });
+    assert.equal(res.status, 409);
+    assert.deepEqual(await categoriesOf("places", a.id), [cat.id], "categories were not deleted");
+    const reread = (await admin.get(`/api/admin/places/${a.id}`)).body.data;
+    assert.equal(reread.slug, a.slug);
+    assert.equal(reread.updated_at, a.updated_at, "the row was not modified");
+  });
+
+  test("a failure during category assignment rolls back the whole save (create and update)", async () => {
+    // Call the same database function the API uses, as the signed-in admin,
+    // with a category id that passes nothing: the category step fails.
+    const db = await signedInClient(await getAdmin());
+    const cat = (await admin.post("/api/admin/categories", { name: `${P} Real`, category_type: "place" })).body.data;
+    const place = (await admin.post("/api/admin/places", { name: `${P} Rollback`, area_id: bandra.id, category_ids: [cat.id] })).body.data;
+    const missing = "00000000-0000-4000-8000-0000deadbeef";
+
+    const create = await db.rpc("admin_save_tagged_item", {
+      p_table: "places",
+      p_id: null,
+      p_values: { name: `${P} Orphan`, slug: `${P}-orphan`, area_id: bandra.id },
+      p_category_ids: [missing],
+    });
+    assert.equal(create.error?.code, "23503");
+    const orphan = await service.from("places").select("id").eq("slug", `${P}-orphan`);
+    assert.deepEqual(orphan.data, [], "no place was created without its categories");
+
+    const update = await db.rpc("admin_save_tagged_item", {
+      p_table: "places",
+      p_id: place.id,
+      p_values: { name: `${P} Renamed` },
+      p_category_ids: [missing],
+    });
+    assert.equal(update.error?.code, "23503");
+    assert.deepEqual(await categoriesOf("places", place.id), [cat.id], "old categories are still there");
+    const reread = (await admin.get(`/api/admin/places/${place.id}`)).body.data;
+    assert.equal(reread.name, place.name, "the row change was rolled back too");
+    assert.equal(reread.updated_at, place.updated_at);
+    await db.auth.signOut({ scope: "local" });
+  });
+
+  test("events: values and categories are saved together; PATCH without category_ids keeps them", async () => {
+    const gig = (await admin.post("/api/admin/categories", { name: `${P} Atomic gig`, category_type: "event" })).body.data;
+    const ev = await admin.post("/api/admin/events", { title: `${P} Atomic event`, start_time: days(3), category_ids: [gig.id] });
+    assert.equal(ev.status, 201);
+    assert.deepEqual(ev.body.data.categories.map((c) => c.id), [gig.id]);
+    const edited = await admin.patch(`/api/admin/events/${ev.body.data.id}`, { title: `${P} Atomic event 2` });
+    assert.equal(edited.status, 200);
+    assert.deepEqual(edited.body.data.categories.map((c) => c.id), [gig.id], "categories kept");
+    assert.equal((await admin.patch(`/api/admin/events/${SAMPLE_ID}`, { category_ids: [] })).status, 404);
+  });
+
+  test("a non-admin account cannot use the save function", async () => {
+    const db = await signedInClient(await getStranger());
+    const res = await db.rpc("admin_save_tagged_item", {
+      p_table: "places",
+      p_id: null,
+      p_values: { name: `${P} Evil`, slug: `${P}-evil`, area_id: bandra.id },
+      p_category_ids: null,
+    });
+    assert.equal(res.error?.code, "42501");
+    assert.deepEqual((await service.from("places").select("id").eq("slug", `${P}-evil`)).data, []);
+    await db.auth.signOut({ scope: "local" });
   });
 });

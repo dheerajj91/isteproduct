@@ -6,6 +6,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { requireAdmin } from "./admin-auth";
 import {
   dbError,
+  type DbError,
   fail,
   handle,
   isUuid,
@@ -18,6 +19,7 @@ import {
   readPagination,
   readSearchParam,
   readSlugParam,
+  serverError,
 } from "./http";
 import { deleteImageIfUnused } from "./image-cleanup";
 import { isValidMediaPath, mediaUrl } from "./images";
@@ -43,10 +45,16 @@ type FieldRule =
   | { type: "timestamp"; required?: boolean; nullable?: boolean }
   | { type: "http_url"; nullable?: boolean }
   | { type: "int" }
-  | { type: "enum"; values: readonly string[]; required?: boolean }
+  | { type: "enum"; values: readonly string[]; required?: boolean; nullable?: boolean }
+  // true / false, or null when the answer is not known (never turned into false).
+  | { type: "boolean"; nullable?: boolean }
   | { type: "image_path" };
 
 const STATUS = { type: "enum", values: ["draft", "published", "archived"] } as const;
+
+// Same values as the place_price_range and place_noise_level types in the database.
+export const PRICE_RANGES = ["Free", "Under ₹200", "₹200-500", "₹500+"] as const;
+export const NOISE_LEVELS = ["quiet", "buzzy", "loud"] as const;
 
 export type Resource = {
   /** Singular label used in messages, e.g. "Place". */
@@ -86,6 +94,14 @@ export const RESOURCES = {
       slug: { type: "slug" },
       description: { type: "text", nullable: true, max: 5000 },
       address: { type: "text", nullable: true, max: 300 },
+      // Optional details (002_place_attributes.sql). null = not known.
+      price_range: { type: "enum", values: PRICE_RANGES, nullable: true },
+      noise_level: { type: "enum", values: NOISE_LEVELS, nullable: true },
+      open_late_note: { type: "text", nullable: true, min: 1, max: 200 },
+      wifi: { type: "boolean", nullable: true },
+      plugs: { type: "boolean", nullable: true },
+      pet_friendly: { type: "boolean", nullable: true },
+      step_free: { type: "boolean", nullable: true },
       image_path: { type: "image_path" },
       status: STATUS,
     },
@@ -274,6 +290,8 @@ function checkField(name: string, rule: FieldRule, raw: unknown): [unknown] | st
       return typeof raw === "string" && rule.values.includes(raw)
         ? [raw]
         : `${name} must be one of: ${rule.values.join(", ")}.`;
+    case "boolean":
+      return typeof raw === "boolean" ? [raw] : `${name} must be true, false or null.`;
     case "image_path":
       return typeof raw === "string" && isValidMediaPath(raw)
         ? [raw]
@@ -379,16 +397,28 @@ async function checkCategories(supabase: AnyClient, resource: Resource, ids: str
   return null;
 }
 
-/** Replaces the item's categories with exactly `ids`. */
-async function replaceCategories(supabase: AnyClient, resource: Resource, itemId: string, ids: string[]) {
-  const t = resource.tagging!;
-  const del = await supabase.from(t.junction).delete().eq(t.foreignKey, itemId);
-  if (del.error) return del.error;
-  if (ids.length === 0) return null;
-  const ins = await supabase
-    .from(t.junction)
-    .insert(ids.map((category_id) => ({ [t.foreignKey]: itemId, category_id })));
-  return ins.error;
+/**
+ * Creates (id null) or updates a place/event AND replaces its categories in one
+ * database transaction (migration 004, admin_save_tagged_item). If anything
+ * fails, nothing is saved: no new row without its categories, and no edited
+ * row that lost its old categories. Runs as the signed-in admin, so RLS applies.
+ * `categoryIds` undefined leaves the categories as they are.
+ * Returns the row id, or null if an update found no row.
+ */
+async function saveTagged(
+  supabase: AnyClient,
+  resource: Resource,
+  id: string | null,
+  values: Record<string, unknown>,
+  categoryIds: string[] | undefined,
+): Promise<{ id: string | null; error: DbError | null }> {
+  const { data, error } = await supabase.rpc("admin_save_tagged_item", {
+    p_table: resource.table,
+    p_id: id,
+    p_values: values,
+    p_category_ids: categoryIds ?? null,
+  });
+  return { id: (data as string | null) ?? null, error };
 }
 
 async function readIdParam(ctx: { params: Promise<{ id: string }> }) {
@@ -464,19 +494,24 @@ export function collectionHandlers(resource: Resource) {
       if (bad) return bad;
     }
 
-    const { data: created, error } = await supabase
-      .from(resource.table)
-      .insert(parsed.values)
-      .select("id")
-      .single<{ id: string }>();
-    if (error) return dbError(error, `POST ${name}`);
-
-    if (parsed.categoryIds) {
-      const tagError = await replaceCategories(supabase, resource, created.id, parsed.categoryIds);
-      if (tagError) return dbError(tagError, `POST ${name} (categories)`);
+    let createdId: string;
+    if (resource.tagging) {
+      // Row and categories are saved together, or not at all.
+      const saved = await saveTagged(supabase, resource, null, parsed.values, parsed.categoryIds);
+      if (saved.error) return dbError(saved.error, `POST ${name}`);
+      if (!saved.id) return serverError(`POST ${name}`, "admin_save_tagged_item returned no id");
+      createdId = saved.id;
+    } else {
+      const { data: created, error } = await supabase
+        .from(resource.table)
+        .insert(parsed.values)
+        .select("id")
+        .single<{ id: string }>();
+      if (error) return dbError(error, `POST ${name}`);
+      createdId = created.id;
     }
 
-    const { data: row, error: readError } = await fetchOne(supabase, resource, created.id);
+    const { data: row, error: readError } = await fetchOne(supabase, resource, createdId);
     if (readError || !row) return dbError(readError ?? {}, `POST ${name} (read back)`);
     return ok(present(resource, row), { status: 201 });
   });
@@ -522,7 +557,12 @@ export function itemHandlers(resource: Resource) {
       if (bad) return bad;
     }
 
-    if (Object.keys(parsed.values).length > 0) {
+    if (resource.tagging) {
+      // Row and categories change together, or not at all.
+      const saved = await saveTagged(supabase, resource, id, parsed.values, parsed.categoryIds);
+      if (saved.error) return dbError(saved.error, `PATCH ${name}`);
+      if (!saved.id) return notFound(resource.label); // RLS hid it, or it was just deleted
+    } else if (Object.keys(parsed.values).length > 0) {
       const { data: updated, error } = await supabase
         .from(resource.table)
         .update(parsed.values)
@@ -531,11 +571,6 @@ export function itemHandlers(resource: Resource) {
         .maybeSingle();
       if (error) return dbError(error, `PATCH ${name}`);
       if (!updated) return notFound(resource.label); // RLS hid it, or it was just deleted
-    }
-
-    if (parsed.categoryIds) {
-      const tagError = await replaceCategories(supabase, resource, id, parsed.categoryIds);
-      if (tagError) return dbError(tagError, `PATCH ${name} (categories)`);
     }
 
     for (const col of resource.imageColumns) {

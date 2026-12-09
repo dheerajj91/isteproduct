@@ -5,8 +5,12 @@ Mumbai Local uses Supabase: PostgreSQL, Auth and Storage.
 | File | Contents |
 | --- | --- |
 | [`supabase/migrations/001_initial_schema.sql`](../supabase/migrations/001_initial_schema.sql) | Tables, constraints, indexes, triggers, grants, RLS and the `media` storage bucket |
+| [`supabase/migrations/002_place_attributes.sql`](../supabase/migrations/002_place_attributes.sql) | Optional place details: price range, noise level, open-late note, Wi-Fi, plugs, pet-friendly, step-free |
+| [`supabase/migrations/003_rate_limits.sql`](../supabase/migrations/003_rate_limits.sql) | `rate_limits` table and `rate_limit_hit()`: shared rate-limit counters. Service role only |
+| [`supabase/migrations/004_atomic_tagged_writes.sql`](../supabase/migrations/004_atomic_tagged_writes.sql) | `admin_save_tagged_item()`: saves a place/event and its categories in one transaction. Runs as the caller, so RLS applies |
 | [`supabase/seed.sql`](../supabase/seed.sql) | The eight approved areas only. No other content is seeded |
 | [`supabase/tests/database/001_security.test.sql`](../supabase/tests/database/001_security.test.sql) | pgTAP tests for the schema, permissions and storage. Run with `supabase test db` |
+| [`supabase/tests/database/002_atomic_writes_rate_limits.test.sql`](../supabase/tests/database/002_atomic_writes_rate_limits.test.sql) | pgTAP tests for migrations 003 and 004. Rolled back; does not depend on existing data |
 
 ## Who can do what
 
@@ -50,6 +54,11 @@ enquiries   standalone: name, email, phone, created_at
   - `ticket_url` must be `http(s)`.
   - Enquiry email and phone formats are checked.
   - A published story always has a `published_at`.
+  - Place details are all nullable, and `null` means "not known":
+    - `price_range` uses the enum `place_price_range` (`Free`, `Under ₹200`, `₹200-500`, `₹500+`).
+    - `noise_level` uses the enum `place_noise_level` (`quiet`, `buzzy`, `loud`).
+    - `open_late_note` holds 1 to 200 characters.
+    - `wifi`, `plugs`, `pet_friendly` and `step_free` are booleans with no default.
 - **Triggers**
   - `updated_at` is maintained automatically.
   - `stories.published_at` is set the first time a story is published.
@@ -61,6 +70,9 @@ enquiries   standalone: name, email, phone, created_at
 | --- | --- | --- |
 | Disable public sign-up | `auth.enable_signup: false` (already set) | Authentication → Sign In / Providers → turn off **Allow new users to sign up** |
 | Service role key | Server-only env var, never `NEXT_PUBLIC_` | Same |
+| Minimum password length | `auth.minimum_password_length` (6 locally) | Authentication → Providers → Email → **at least 12** |
+| Migrations | `npx supabase migration up` | `supabase db push` (001 to 004) before deploying the matching code |
+| `TRUSTED_PROXY` app env var | unset | `vercel` on Vercel; see [api.md, Rate limiting](api.md#rate-limiting) |
 
 ### Creating the client admin (hosted, done once by you)
 

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
 
+import { SESSION_COOKIE_OPTIONS, sessionCookieOptions } from "./cookie-options";
 import type { Database } from "./database.types";
 import { getSupabaseAnonKey, getSupabaseUrl } from "./env";
 
@@ -31,6 +32,7 @@ export async function createSessionClient() {
   const cookieStore = await cookies();
 
   return createServerClient<Database>(getSupabaseUrl(), getSupabaseAnonKey(), {
+    cookieOptions: SESSION_COOKIE_OPTIONS,
     cookies: {
       getAll() {
         return cookieStore.getAll();
@@ -38,7 +40,8 @@ export async function createSessionClient() {
       setAll(cookiesToSet) {
         try {
           for (const { name, value, options } of cookiesToSet) {
-            cookieStore.set(name, value, options);
+            // HttpOnly, Secure in production, SameSite=Lax, 7-day lifetime.
+            cookieStore.set(name, value, sessionCookieOptions(options));
           }
         } catch {
           // Called from a Server Component: cookies are read-only there.

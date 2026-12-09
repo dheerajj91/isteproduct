@@ -31,7 +31,10 @@ export type Field =
   | { name: string; label: string; type: "datetime"; required?: boolean; help?: string }
   | { name: string; label: string; type: "area"; required?: boolean; emptyLabel?: string; help?: string }
   | { name: string; label: string; type: "venue" }
-  | { name: string; label: string; type: "select"; options: { value: string; label: string }[] }
+  // emptyLabel adds a first choice that saves null (e.g. "Not known").
+  | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; emptyLabel?: string; help?: string }
+  // Yes / No / Not known: saves true, false or null. Not known never becomes No.
+  | { name: string; label: string; type: "yesno"; help?: string }
   | { name: string; label: string; type: "categories"; categoryType: "place" | "event" }
   | { name: string; label: string; type: "image"; folder: "places" | "events" | "stories" | "areas" };
 
@@ -70,6 +73,42 @@ export const KINDS: Record<KindKey, Kind> = {
       { name: "slug", label: "URL slug", type: "slug" },
       { name: "address", label: "Address", type: "text", max: 300, placeholder: "e.g. 14 Hill Road, Bandra West" },
       { name: "description", label: "Description", type: "textarea", max: 5000, rows: 8 },
+      // Optional details used by the website's filters. Leave "Not known" when unsure.
+      {
+        name: "price_range",
+        label: "Price range",
+        type: "select",
+        emptyLabel: "Not known",
+        options: [
+          { value: "Free", label: "Free" },
+          { value: "Under ₹200", label: "Under ₹200" },
+          { value: "₹200-500", label: "₹200-500" },
+          { value: "₹500+", label: "₹500+" },
+        ],
+      },
+      {
+        name: "noise_level",
+        label: "Noise level",
+        type: "select",
+        emptyLabel: "Not known",
+        options: [
+          { value: "quiet", label: "Quiet" },
+          { value: "buzzy", label: "Buzzy" },
+          { value: "loud", label: "Loud" },
+        ],
+      },
+      {
+        name: "open_late_note",
+        label: "Open late",
+        type: "text",
+        max: 200,
+        placeholder: "e.g. till 1am, station within 5 min walk",
+        help: "Fill in only if it is open late. Leave empty if it isn't, or if you don't know.",
+      },
+      { name: "wifi", label: "Wi-Fi", type: "yesno" },
+      { name: "plugs", label: "Charging plugs", type: "yesno" },
+      { name: "pet_friendly", label: "Pet-friendly", type: "yesno" },
+      { name: "step_free", label: "Step-free access", type: "yesno", help: "Can a wheelchair user get in without steps?" },
     ],
     side: [
       { name: "area_id", label: "Area", type: "area", required: true },

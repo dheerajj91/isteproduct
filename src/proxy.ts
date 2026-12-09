@@ -1,6 +1,8 @@
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
+import { SESSION_COOKIE_OPTIONS, sessionCookieOptions } from "@/lib/supabase/cookie-options";
+
 // Runs before every /admin page (see `matcher` below; the public site and
 // the /api routes are not affected).
 //
@@ -17,6 +19,7 @@ export async function proxy(request: NextRequest) {
     process.env.NEXT_PUBLIC_SUPABASE_URL!,
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
     {
+      cookieOptions: SESSION_COOKIE_OPTIONS,
       cookies: {
         getAll() {
           return request.cookies.getAll();
@@ -24,7 +27,10 @@ export async function proxy(request: NextRequest) {
         setAll(cookiesToSet, headers) {
           for (const { name, value } of cookiesToSet) request.cookies.set(name, value);
           response = NextResponse.next({ request });
-          for (const { name, value, options } of cookiesToSet) response.cookies.set(name, value, options);
+          // Same flags as at login: HttpOnly, Secure in production, SameSite=Lax, 7 days.
+          for (const { name, value, options } of cookiesToSet) {
+            response.cookies.set(name, value, sessionCookieOptions(options));
+          }
           for (const [key, value] of Object.entries(headers ?? {})) response.headers.set(key, value);
         },
       },

@@ -41,7 +41,7 @@ export function fail(
 export const notFound = (what = "Resource") => fail(404, "not_found", `${what} not found.`);
 
 /** The subset of a Supabase/PostgREST error that we look at. */
-type DbError = { code?: string; message?: string; details?: string | null; hint?: string | null };
+export type DbError = { code?: string; message?: string; details?: string | null; hint?: string | null };
 
 /**
  * Turns a database error into a safe HTTP response. Raw database messages are
@@ -223,11 +223,4 @@ export async function readJsonBody(
   } catch {
     return fail(400, "invalid_request", "The body is not valid JSON.");
   }
-}
-
-/** Best-effort client IP. Trust it only behind a proxy that sets the header (e.g. Vercel). */
-export function clientIp(request: Request): string {
-  const forwarded = request.headers.get("x-forwarded-for");
-  if (forwarded) return forwarded.split(",")[0]!.trim();
-  return request.headers.get("x-real-ip")?.trim() || "unknown";
 }
