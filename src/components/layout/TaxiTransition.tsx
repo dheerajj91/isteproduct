@@ -1,7 +1,7 @@
 "use client";
 // Runs in the browser: it listens for link clicks and plays an animation.
 
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
 import { taxi } from "@/content/site";
 import { prefersReducedMotion } from "@/lib/browser-store";
@@ -14,12 +14,16 @@ import { prefersReducedMotion } from "@/lib/browser-store";
     2. halfway (1.6 s), when the panel covers the whole screen, the new page
        is swapped in underneath,
     3. the panel slides away and shows the new page.
+  Browser Back/Forward buttons: Next.js changes the page at once (it can't
+  be held back), so the panel covers the screen straight away, the new
+  page loads underneath, and the taxi drives off to the right: the second
+  half of the ride.
   "Reduce motion" setting on: no taxi, the page changes straight away.
-  Back/forward buttons change the page without the taxi.
 */
 
 const DURATION = 3200; // ms, from the design
 const SWAP_AT = 1600; // ms: swap the page when the screen is covered
+const HALF_RIDE = DURATION - SWAP_AT; // Back/Forward: only the second half
 
 /** The station shown on the taxi's roof board for an address like "/events/abc". */
 function stationFor(pathname: string) {
@@ -33,6 +37,12 @@ export function TaxiTransition() {
   const panel = useRef<HTMLDivElement>(null);
   const horn = useRef<SVGGElement>(null);
   const [station, setStation] = useState("");
+  // The page on screen, to tell a real page change from a "#section" jump on Back/Forward
+  const pathname = usePathname();
+  const shownPath = useRef(pathname);
+  useEffect(() => {
+    shownPath.current = pathname;
+  }, [pathname]);
 
   useEffect(() => {
     let busy = false; // a taxi is on screen
@@ -89,8 +99,44 @@ export function TaxiTransition() {
       e.preventDefault();
       drive(url.pathname + url.search + url.hash);
     };
+    // Back/Forward: half ride. The panel starts out covering the screen
+    // (so the page swap underneath isn't seen) and drives off to the right.
+    async function halfRide() {
+      const w = wrap.current, p = panel.current;
+      if (!w || !p) return;
+      busy = true;
+      swapped = true;
+      setStation(stationFor(location.pathname));
+      w.style.visibility = "visible";
+      const ride = p.animate(
+        [{ transform: "translateX(0)" }, { transform: "translateX(100%)" }],
+        { duration: HALF_RIDE, easing: "cubic-bezier(.3,.6,.65,1)" }, // = the slowing-down half of the full ride
+      );
+      horn.current?.animate(
+        [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.35 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }],
+        { duration: HALF_RIDE },
+      );
+      try {
+        await ride.finished;
+      } catch {
+        // animation was cancelled: nothing to do
+      }
+      w.style.visibility = "";
+      busy = false;
+    }
+
+    const onPopState = () => {
+      // Skip: "reduce motion", a taxi already on screen, or only the #section changed
+      if (prefersReducedMotion() || busy || location.pathname === shownPath.current) return;
+      halfRide();
+    };
+
     window.addEventListener("click", onClick, true); // "true" = before everything else
-    return () => window.removeEventListener("click", onClick, true);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("click", onClick, true);
+      window.removeEventListener("popstate", onPopState);
+    };
   }, [router]);
 
   return (
