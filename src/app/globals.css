@@ -148,6 +148,18 @@
       opacity: 0;
     }
   }
+
+  /* Cards wiggle once when the mouse lands on them (design: "wig" .5s).
+     Only "rotate" moves here: the hover lift (-6px) comes from the card's own classes. */
+  --animate-wiggle: wiggle 0.5s;
+  @keyframes wiggle {
+    25% {
+      rotate: -1.6deg;
+    }
+    75% {
+      rotate: 1.6deg;
+    }
+  }
 }
 
 /* Base page styles. Inside "@layer base" so that Tailwind classes on an
@@ -187,6 +199,7 @@
 @layer base {
   :root {
     --motion-fade: 300ms; /* things fading in once they're ready (e.g. the alert bar) */
+    --motion-hover: 150ms; /* colour changes on hover (e.g. the My Local button) */
   }
 }
 

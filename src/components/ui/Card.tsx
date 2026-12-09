@@ -3,13 +3,13 @@ import type { ReactNode } from "react";
 /*
   The design's cards.
   - "sticker": paper card, thick ink border, hard shadow, a strip of tape on
-    top and a slight tilt (odd cards tilt left, even cards right). Lifts on hover.
+    top and a slight tilt (odd cards tilt left, even cards right). Lifts and wiggles on hover.
   - "poster": paper card, indigo border with a marigold shadow, no tilt.
   - "event": cream card on the indigo Events section, tilted, lifts on hover.
   - "place": paper card with a thin border (Places page), tilted, lifts on hover.
 */
 const tilt =
-  "odd:-rotate-1 even:rotate-1 transition-transform duration-300 hover:-translate-y-1.5 hover:rotate-0";
+  "odd:-rotate-1 even:rotate-1 transition-transform duration-300 hover:-translate-y-1.5 hover:rotate-0 hover:animate-wiggle";
 
 const variants = {
   sticker:

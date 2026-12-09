@@ -52,7 +52,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
       </Container>
 
       <Container className="py-12 desk:py-[72px]">
-        <Card variant="place" as="article" className="mx-auto flex max-w-3xl flex-col gap-3 p-6! rotate-0! hover:translate-y-0! sm:p-7!">
+        <Card variant="place" as="article" className="mx-auto flex max-w-3xl flex-col gap-3 p-6! rotate-0! hover:translate-y-0! hover:animate-none sm:p-7!">
           <PicturePlaceholder variant={1} className="mb-1.5 h-52 md:h-72" />
           <SaveButton placeId={place.id} placeName={place.title} className="absolute top-4 right-4 z-10" />
           <span className="text-xs font-bold text-olive-dark">

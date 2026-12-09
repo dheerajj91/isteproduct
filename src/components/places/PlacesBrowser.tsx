@@ -85,7 +85,7 @@ export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = nul
               type="button"
               aria-pressed={on}
               onClick={() => pickCategory(b.category)}
-              className="group flex cursor-pointer flex-col items-center gap-3.5 text-center font-medium transition-transform duration-300 odd:-rotate-1 even:rotate-1 hover:-translate-y-1.5 hover:rotate-0"
+              className="group flex cursor-pointer flex-col items-center gap-3.5 text-center font-medium transition-transform duration-300 odd:-rotate-1 even:rotate-1 hover:-translate-y-1.5 hover:rotate-0 hover:animate-wiggle"
             >
               <span className={`relative grid aspect-square w-[124px] place-items-center rounded-full border-[14px] ${on ? "border-indigo" : "border-verm"}`}>
                 <b className="absolute -inset-x-[30px] bg-indigo py-[9px] text-center text-xs leading-none font-bold text-white">

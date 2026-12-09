@@ -18,7 +18,7 @@ export function LocalUpdates({ updates, today }: { updates: Update[]; today: num
   const unread = updates.filter(isNew);
 
   return (
-    <aside className="self-start rounded-xl border-x border-b border-t-[6px] border-line border-t-gold bg-paper p-[26px] transition-transform duration-300 rotate-[.6deg] hover:-translate-y-1.5 hover:rotate-0">
+    <aside className="self-start rounded-xl border-x border-b border-t-[6px] border-line border-t-gold bg-paper p-[26px] transition-transform duration-300 rotate-[.6deg] hover:-translate-y-1.5 hover:rotate-0 hover:animate-wiggle">
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2.5">
         <h2 className="text-[26px]">{t.updates.title}</h2>
         <button

@@ -55,7 +55,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
 
       <section className="bg-indigo py-12 text-cream md:py-[72px] [&_:focus-visible]:outline-cream">
         <Container>
-          <Card variant="event" as="article" className="mx-auto flex max-w-3xl flex-col gap-4 rotate-0! hover:translate-y-0!">
+          <Card variant="event" as="article" className="mx-auto flex max-w-3xl flex-col gap-4 rotate-0! hover:translate-y-0! hover:animate-none">
             <PicturePlaceholder variant={1} className="h-52 md:h-72" />
             <em className="self-start rounded bg-gold px-2.5 py-1 text-xs font-bold not-italic">{categoryName}</em>
             <h1 className="text-[32px] text-night md:text-[40px]">{event.title}</h1>
