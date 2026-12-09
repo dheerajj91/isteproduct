@@ -1,0 +1,67 @@
+import type { Metadata, Viewport } from "next";
+import { DM_Sans, Kalam, Playfair_Display, Rozha_One } from "next/font/google";
+import { Footer } from "@/components/layout/Footer";
+import { Navbar } from "@/components/layout/Navbar";
+import { TaxiTransition } from "@/components/layout/TaxiTransition";
+import { MyLocalPanel, type SavablePlace } from "@/components/mylocal/MyLocalPanel";
+import { DoodleDefs } from "@/components/ui/Doodle";
+import { Toaster } from "@/components/ui/Toaster";
+import { getNeighbourhoods, getPlaces } from "@/lib/data";
+import "./globals.css";
+
+// The 4 fonts from the design. Next.js downloads them at build time and
+// serves them from our own site (fast, no calls to Google from the browser).
+// Each one is exposed as a CSS variable that globals.css turns into a
+// Tailwind class (font-sans, font-display, font-marathi, font-hand).
+const dmSans = DM_Sans({ variable: "--font-dm-sans", subsets: ["latin"] });
+const playfair = Playfair_Display({
+  variable: "--font-playfair",
+  subsets: ["latin"],
+  weight: ["700", "800"],
+});
+const rozha = Rozha_One({
+  variable: "--font-rozha",
+  subsets: ["latin", "devanagari"],
+  weight: "400",
+});
+const kalam = Kalam({
+  variable: "--font-kalam",
+  subsets: ["latin", "devanagari"],
+  weight: "700",
+});
+
+export const metadata: Metadata = {
+  title: "Mumbai Local – मुंबई",
+  description: "Mumbai Local by Gen Z Bombay. Your city. Your next stop.",
+};
+
+// Like the design: use the whole phone screen; the bottom tab bar adds
+// extra padding for the iPhone home bar (env(safe-area-inset-bottom)).
+export const viewport: Viewport = { viewportFit: "cover" };
+
+export default async function RootLayout({ children }: LayoutProps<"/">) {
+  // The My Local panel (on every page) needs place names to list saved places.
+  const [places, neighbourhoods] = await Promise.all([getPlaces(), getNeighbourhoods()]);
+  const savable: SavablePlace[] = places.map((p) => {
+    const area = neighbourhoods.find((n) => n.slug === p.areaSlug);
+    return { id: p.id, title: p.title, areaName: area?.name ?? p.areaSlug, mapY: area?.mapPosition.y ?? 0 };
+  });
+
+  return (
+    <html
+      lang="en"
+      className={`${dmSans.variable} ${playfair.variable} ${rozha.variable} ${kalam.variable} antialiased`}
+    >
+      {/* On phones, 92px of space at the bottom so the tab bar never covers the footer (as in the design) */}
+      <body className="flex min-h-screen flex-col max-desk:pb-[92px]">
+        <DoodleDefs />
+        <Navbar />
+        <main className="flex-1">{children}</main>
+        <Footer />
+        <MyLocalPanel places={savable} />
+        <Toaster />
+        <TaxiTransition />
+      </body>
+    </html>
+  );
+}
