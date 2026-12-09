@@ -51,7 +51,8 @@ export const header = {
 
 export const home = {
   alertLabel: "City alert (sample)",
-  alertButtons: { pause: "Pause", next: "Next", close: "Close city alerts" },
+  alertButtons: { pause: "Pause", play: "Play", next: "Next", close: "Close city alerts" },
+  alertClosedToast: "City alerts closed",
   title: "Mumbai Local, by Gen Z Bombay",
   mapHint: "Tap a stop on the map to open its ticket.",
   mapLabel: "Illustrated map of Mumbai with eight stops",

@@ -98,6 +98,19 @@ export function markUpdatesRead(ids: string[]) {
   readStore.set([...new Set([...readStore.get(), ...ids])]);
 }
 
+/* ================= City alert bar: closed ================= */
+
+const alertsClosedStore = createLocalStore<boolean>("alx", false, (raw) => raw === true);
+
+/** True once this browser has closed the city alert bar (it stays closed, like the design). */
+export function useAlertsClosed() {
+  return useStore(alertsClosedStore);
+}
+
+export function closeAlerts() {
+  alertsClosedStore.set(true);
+}
+
 /* ================= Poll of the day ================= */
 
 type StoredVote = { day: number; pollId: string; choice: 0 | 1 } | null;
