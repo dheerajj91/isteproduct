@@ -293,6 +293,8 @@ export const newsPage = {
   count: (category: string | null, shown: number, total: number, updates: number) =>
     `Showing ${category ? `${category}: ` : ""}${shown}${total > shown ? ` of ${total}` : ""} ${total === 1 ? "story" : "stories"} and ${updates} ${updates === 1 ? "update" : "updates"}`,
   fresh: "Fresh stories",
+  seeAll: "See all",
+  seeAllLabel: "See all stories",
   loadMore: "Picture abhi baaki hai (load more)",
   noStories: "Bhai, thoda aage. Nothing here yet, try another chip.",
   readTime: (min: number) => `${min} min read`,

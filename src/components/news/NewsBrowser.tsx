@@ -2,7 +2,7 @@
 // Runs in the browser: the category chips and "load more" react instantly.
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { newsPage as t } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Doodle } from "@/components/ui/Doodle";
@@ -35,6 +35,17 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
   const chosen = categories.find((c) => c.slug === category); // undefined = All
   const matching = stories.filter((s) => search.matches(s.id) && inOption(s.categorySlug, chosen));
   const shown = matching.slice(0, limit);
+
+  // "See all" and "load more": show more stories, then move keyboard focus to
+  // the first new one (the button may disappear, so focus mustn't get lost).
+  const storiesRef = useRef<HTMLDivElement>(null);
+  const focusFrom = useRef<number | null>(null);
+  const showUpTo = (n: number) => { focusFrom.current = shown.length; setLimit(n); };
+  useEffect(() => {
+    if (focusFrom.current === null) return;
+    storiesRef.current?.querySelectorAll<HTMLAnchorElement>("a[href^='/news/']")[focusFrom.current]?.focus();
+    focusFrom.current = null;
+  }, [limit]);
   const [big, ...small] = shown;
   // Updates: same topic as the chip (or a sub-topic), and still valid today
   const currentUpdates = updates.filter(
@@ -71,11 +82,24 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
 
       {/* Two columns on wider screens: stories (8 parts) | updates (4 parts) */}
       <div className="grid gap-9 pt-7 pb-16 desk:grid-cols-[minmax(0,8fr)_minmax(0,4fr)] desk:gap-12">
-        <div>
-          <h2 className="mb-6 flex items-center gap-3 text-[32px] desk:text-[40px]">
-            {t.fresh}
-            <Doodle name="vadapav" className="h-11 w-11 shrink-0" />
-          </h2>
+        <div ref={storiesRef}>
+          <div className="mb-6 flex items-center justify-between gap-3">
+            <h2 className="flex items-center gap-3 text-[32px] desk:text-[40px]">
+              {t.fresh}
+              <Doodle name="vadapav" className="h-11 w-11 shrink-0" />
+            </h2>
+            {/* Like the design's "See all" link; here it shows every story at once */}
+            {matching.length > shown.length && (
+              <button
+                type="button"
+                onClick={() => showUpTo(matching.length)}
+                aria-label={t.seeAllLabel}
+                className="min-h-11 cursor-pointer text-sm font-bold text-verm-dark underline underline-offset-4"
+              >
+                {t.seeAll}
+              </button>
+            )}
+          </div>
 
           {big && (
             <Link href={`/news/${big.slug}`} className="block">
@@ -103,7 +127,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
 
           {matching.length > shown.length && (
             <div className="mt-7 text-center">
-              <Button variant="outline" onClick={() => setLimit(limit + STORIES_PER_PAGE)}>{t.loadMore}</Button>
+              <Button variant="outline" onClick={() => showUpTo(limit + STORIES_PER_PAGE)}>{t.loadMore}</Button>
             </div>
           )}
         </div>
