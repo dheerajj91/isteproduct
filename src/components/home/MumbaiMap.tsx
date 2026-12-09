@@ -30,7 +30,7 @@ export type MapStop = Pick<
   Neighbourhood,
   "slug" | "name" | "shortName" | "nameMarathi" | "region" | "description" | "mapPosition" | "coordinates"
 > & {
-  topPlace: { id: string; title: string; description: string } | null;
+  topPlace: { id: string; title: string } | null;
   nextEvent: string | null;
 };
 
@@ -354,7 +354,8 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
         <div>
           <dt className="text-[11px] font-bold tracking-[.1em] text-grey uppercase">{home.ticket.topPlace}</dt>
           <dd className="flex items-center justify-between gap-2">
-            <span>{stop.topPlace ? `${stop.topPlace.title}: ${stop.topPlace.description}` : home.ticket.none}</span>
+            {/* Just the name, like the design (keeps the ticket short) */}
+            <span>{stop.topPlace ? stop.topPlace.title : home.ticket.none}</span>
             {stop.topPlace && <SaveButton placeId={stop.topPlace.id} placeName={stop.topPlace.title} />}
           </dd>
         </div>

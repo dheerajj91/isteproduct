@@ -34,7 +34,7 @@ export default async function HomePage() {
     const event = events.find((e) => e.areaSlug === n.slug);
     return {
       ...n,
-      topPlace: place ? { id: place.id, title: place.title, description: place.description } : null,
+      topPlace: place ? { id: place.id, title: place.title } : null,
       nextEvent: event ? `${event.title}, ${formatEventDate(event.eventDate, event.time)}` : null,
     };
   });
