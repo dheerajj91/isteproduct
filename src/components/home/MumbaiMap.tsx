@@ -292,10 +292,18 @@ function Boat({ x, y, color }: { x: number; y: number; color: "verm" | "gold" })
 function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  // Where it goes (the design's placeTk()). On tablets/laptops: centred on the
-  // chosen stop, above it if there's room, else below (else beside it), and
-  // always kept inside the map (8px from its edges). On phones it slides up from the bottom of
-  // the screen instead (see the classes), so nothing is set there.
+  // Where it goes on tablets/laptops: somewhere inside the map (8px from its
+  // edges) that keeps the train and the track visible. Every possible spot is
+  // checked, and the one that covers the least track wins:
+  //   - covering the red main line counts most (the train drives on it),
+  //   - then the dotted branch lines to Juhu and Powai,
+  //   - then the day/night switch under the map (only Powai, top right, has
+  //     no other choice: it may overlap the switch's top edge a little),
+  //   - the chosen stop itself is never covered.
+  // If spots are equally good, the one nearest the stop wins.
+  // (The design centres it above the stop, but that's right on top of the
+  // line, so it hid the train.) On phones it slides up from the bottom of the
+  // screen instead (see the classes), so nothing is set there.
   useLayoutEffect(() => {
     const el = ref.current;
     const map = el?.closest<HTMLElement>("#home-map");
@@ -306,19 +314,43 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
         return;
       }
       const dot = map.querySelector('[data-pin][aria-pressed="true"] circle:last-of-type');
-      if (!dot) return;
-      const d = dot.getBoundingClientRect(), f = map.getBoundingClientRect();
+      const svg = map.querySelector("svg");
+      const ctm = svg?.getScreenCTM();
+      if (!dot || !svg || !ctm) return;
+      // The map's inside (within its 3px border): left/top on the ticket count from there
+      const outer = map.getBoundingClientRect(), d = dot.getBoundingClientRect();
+      const f = { left: outer.left + map.clientLeft, top: outer.top + map.clientTop, width: map.clientWidth, height: map.clientHeight };
       const w = el.offsetWidth, h = el.offsetHeight;
       const cx = d.left + d.width / 2 - f.left, cy = d.top + d.height / 2 - f.top;
-      const fitsAbove = cy - h - 16 >= 8, fitsBelow = cy + 20 + h <= f.height - 8;
-      let left = cx - w / 2, top = fitsAbove ? cy - h - 16 : cy + 20; // above the stop, else below it
-      if (!fitsAbove && !fitsBelow) {
-        // No room above or below (a stop in the middle): beside it, on the side with more room
-        left = cx > f.width / 2 ? cx - w - 20 : cx + 20;
-        top = cy - h / 2;
+
+      // Points along the drawn track, in pixels inside the map
+      const track = [...svg.querySelectorAll<SVGPathElement>("[data-rail]")].flatMap((rail) => {
+        const weight = rail.dataset.rail === "main" ? 10 : 1;
+        const length = rail.getTotalLength();
+        return Array.from({ length: Math.ceil(length / 6) + 1 }, (_, i) => {
+          const at = rail.getPointAtLength(Math.min(i * 6, length));
+          const p = new DOMPoint(at.x, at.y).matrixTransform(ctm); // drawing units -> screen pixels
+          return { x: p.x - f.left, y: p.y - f.top, weight };
+        });
+      });
+      const sw = map.querySelector("[data-time-switch]")?.getBoundingClientRect();
+
+      // Spots to try: every 4px, plus the very last one (right against the map's edge).
+      // 8px from the edges; 4px at the bottom, so Powai (top right) has just enough room below it.
+      const steps = (max: number) => [...Array.from({ length: Math.max(0, Math.floor((max - 8) / 4)) + 1 }, (_, i) => 8 + i * 4), max];
+      let best = { cost: Infinity, left: 8, top: 8 };
+      for (const left of steps(f.width - w - 8)) {
+        for (const top of steps(f.height - h - 4)) {
+          const covers = (x: number, y: number, margin: number) => x > left - margin && x < left + w + margin && y > top - margin && y < top + h + margin;
+          let cost = covers(cx, cy, 12) ? 1e6 : 0; // never on the stop (its dot is about 10px round)
+          for (const p of track) if (covers(p.x, p.y, 4)) cost += p.weight;
+          if (sw && left < sw.right - f.left && left + w > sw.left - f.left) cost += 20 * Math.max(0, top + h - (sw.top - f.top)); // px over the switch
+          cost += Math.hypot(left + w / 2 - cx, top + h / 2 - cy) / 1e4; // tie-break: nearer the stop
+          if (cost < best.cost) best = { cost, left, top };
+        }
       }
-      el.style.left = `${Math.min(Math.max(left, 8), f.width - w - 8)}px`;
-      el.style.top = `${Math.max(8, Math.min(top, f.height - h - 8))}px`;
+      el.style.left = `${best.left}px`;
+      el.style.top = `${best.top}px`;
     };
     place();
     addEventListener("resize", place);
@@ -656,9 +688,9 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
           <path d={LAND} className="pointer-events-none fill-map-tint" style={{ opacity: v("tint-opacity") }} />
 
           {/* Railway lines */}
-          <path ref={mainRail} d={RAIL} className="fill-none stroke-verm" strokeWidth={3} strokeLinecap="round" />
-          <path ref={powaiRail} d={RAIL_POWAI} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
-          <path ref={juhuRail} d={RAIL_JUHU} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
+          <path ref={mainRail} data-rail="main" d={RAIL} className="fill-none stroke-verm" strokeWidth={3} strokeLinecap="round" />
+          <path ref={powaiRail} data-rail="branch" d={RAIL_POWAI} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
+          <path ref={juhuRail} data-rail="branch" d={RAIL_JUHU} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
 
           {/* "Where am I?": dotted line from you to the gossip's stop */}
           {youSpot && youStop && (
@@ -741,6 +773,7 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
       {/* Time-of-day switch */}
       <div
         role="group"
+        data-time-switch
         aria-label={home.timeOfDay.label}
         className="absolute -bottom-[22px] left-1/2 z-10 flex -translate-x-1/2 rounded-full border-[3px] border-indigo bg-paper p-[3px] shadow-[3px_3px_0_var(--color-indigo)]"
       >
