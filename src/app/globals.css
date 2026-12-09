@@ -93,6 +93,20 @@
       transform: translate(-46px, -14px) scale(1.5);
     }
   }
+  /* Saving a place (SaveButton): the heart pops and gold sparks fly out */
+  --animate-heart-pop: heart-pop 0.4s;
+  @keyframes heart-pop {
+    40% {
+      transform: scale(1.5);
+    }
+  }
+  --animate-spark: spark 0.6s ease-out forwards; /* each spark sets --x and --y */
+  @keyframes spark {
+    to {
+      transform: translate(var(--x), var(--y)) scale(0.3);
+      opacity: 0;
+    }
+  }
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   @keyframes pulse-ring {
     from {
