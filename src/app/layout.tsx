@@ -4,6 +4,7 @@ import { Footer } from "@/components/layout/Footer";
 import { Navbar } from "@/components/layout/Navbar";
 import { TaxiTransition } from "@/components/layout/TaxiTransition";
 import { MyLocalPanel, type SavablePlace } from "@/components/mylocal/MyLocalPanel";
+import { StationsProvider } from "@/components/passport/Stations";
 import { DoodleDefs } from "@/components/ui/Doodle";
 import { Toaster } from "@/components/ui/Toaster";
 import { getNeighbourhoods, getPlaces } from "@/lib/data";
@@ -58,12 +59,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
       {/* On phones, 92px of space at the bottom so the tab bar never covers the footer (as in the design) */}
       <body className="flex min-h-screen flex-col max-desk:pb-[92px]">
         <DoodleDefs />
-        <Navbar />
-        <main className="flex-1">{children}</main>
-        <Footer />
-        <MyLocalPanel places={savable} />
-        <Toaster />
-        <TaxiTransition />
+        {/* The stations (map order) for the passport stamps, on every page */}
+        <StationsProvider stations={neighbourhoods.map((n) => ({ slug: n.slug, shortName: n.shortName }))}>
+          <Navbar />
+          <main className="flex-1">{children}</main>
+          <Footer />
+          <MyLocalPanel places={savable} />
+          <Toaster />
+          <TaxiTransition />
+        </StationsProvider>
       </body>
     </html>
   );

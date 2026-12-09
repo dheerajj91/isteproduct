@@ -107,6 +107,24 @@
       opacity: 0;
     }
   }
+  /* Passport: a new stamp lands with a "thunk" */
+  --animate-thunk: thunk 0.55s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  @keyframes thunk {
+    0% {
+      transform: scale(2.4);
+      opacity: 0;
+    }
+    55% {
+      transform: scale(0.9);
+      opacity: 1;
+    }
+    75% {
+      transform: scale(1.05);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
   --animate-pulse-ring: pulse-ring 1.6s ease-out infinite;
   @keyframes pulse-ring {
     from {

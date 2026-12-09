@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { SaveButton } from "@/components/mylocal/SaveButton";
+import { StampButton } from "@/components/passport/StampButton";
 import { LateNote, PlaceTags, SampleBadge } from "@/components/places/PlaceTags";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -72,6 +73,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
           <PlaceTags place={place} />
           {place.openLateNote && <LateNote note={place.openLateNote} />}
           <p className="text-grey">{place.body}</p>
+          <StampButton placeId={place.id} placeName={place.title} areaSlug={place.areaSlug} />
         </Card>
         <p className="mx-auto mt-5.5 max-w-3xl text-[13px] text-grey">{t.footnote}</p>
       </Container>

@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { SaveButton } from "@/components/mylocal/SaveButton";
+import { StampButton } from "@/components/passport/StampButton";
 import { Card } from "@/components/ui/Card";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
 import type { Place } from "@/lib/types";
@@ -25,6 +26,8 @@ export function PlaceCard({ place, areaName, categoryLabel, pictureVariant = 0 }
       <p className="text-[15px] text-grey">{place.description}</p>
       <PlaceTags place={place} />
       {place.openLateNote && <LateNote note={place.openLateNote} />}
+      {/* "I've been here": passport stamp (sits at the bottom of the card) */}
+      <StampButton placeId={place.id} placeName={place.title} areaSlug={place.areaSlug} />
     </Card>
   );
 }
