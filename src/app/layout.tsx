@@ -9,6 +9,7 @@ import { DoodleDefs } from "@/components/ui/Doodle";
 import { Toaster } from "@/components/ui/Toaster";
 import { skipLink } from "@/content/site";
 import { getNeighbourhoods, getPlaces } from "@/lib/data";
+import { MAP_TIME_SCRIPT } from "@/lib/map-time";
 import "./globals.css";
 
 // The 4 fonts from the design. Next.js downloads them at build time and
@@ -53,12 +54,16 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
   });
 
   return (
+    // suppressHydrationWarning: the script below adds data-map-time to <html> before React starts
     <html
+      suppressHydrationWarning
       lang="en"
       className={`${dmSans.variable} ${playfair.variable} ${rozha.variable} ${kalam.variable} antialiased`}
     >
       {/* On phones, 92px of space at the bottom so the tab bar never covers the footer (as in the design) */}
       <body className="flex min-h-screen flex-col max-desk:pb-[92px]">
+        {/* Sets the homepage map's time of day (Mumbai time) before anything is drawn, so it never flashes the wrong look */}
+        <script dangerouslySetInnerHTML={{ __html: MAP_TIME_SCRIPT }} />
         {/* Hidden until the first Tab press: jumps past the header to the page content */}
         <a href="#main" data-no-taxi className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-paper focus:px-4 focus:py-2 focus:font-bold focus:text-indigo">
           {skipLink}

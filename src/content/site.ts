@@ -59,10 +59,6 @@ export const home = {
   title: "Mumbai Local, by Gen Z Bombay",
   mapHint: "Tap a stop on the map to open its ticket.",
   mapLabel: "Illustrated map of Mumbai with eight stops",
-  timeOfDay: {
-    label: "Time of day on the map",
-    modes: { auto: "Auto", sunrise: "Sunrise", sunset: "Sunset", night: "Night" },
-  },
   ticket: {
     topPlace: "Top place",
     nextEvent: "Next event",

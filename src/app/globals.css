@@ -16,7 +16,6 @@
   --color-paper: #fffbf1; /* Card background */
   --color-verm: #d95d39; /* Vermilion: primary accent */
   --color-verm-dark: #ad4224; /* Buttons and links */
-  --color-verm-strong: #cc4c27; /* Vermilion behind small white text (4.5:1 contrast) */
   --color-gold: #e9ac35; /* Marigold: highlights, tape, alert bar */
   --color-indigo: #344d73; /* Headings, dark sections, footer */
   --color-night: #22344f; /* Darker indigo */
@@ -206,7 +205,8 @@
 /*
   ============================================================
   MAP TIME OF DAY (values from the design's .frame[data-t=...])
-  The map frame gets data-map-time="sunrise" | "sunset" | "night".
+  The page's top element gets data-map-time="sunrise" | "sunset" | "night"
+  (Mumbai time, src/lib/map-time.ts); the rules below only change #home-map.
   Sunrise = the colours in @theme above + the numbers in :root below.
   ============================================================
 */
@@ -228,7 +228,7 @@
     --map-lamp: 0; /* train headlight */
   }
 
-  [data-map-time="sunset"] {
+  [data-map-time="sunset"] #home-map {
     --color-map-sky-1: #2f3a70;
     --color-map-sky-2: #b2457c;
     --color-map-sky-3: #ec6a35;
@@ -252,7 +252,7 @@
     --map-shade-dir: 1;
   }
 
-  [data-map-time="night"] {
+  [data-map-time="night"] #home-map {
     --color-map-sky-1: #0c1730;
     --color-map-sky-2: #16284b;
     --color-map-sky-3: #2d4570;
@@ -282,7 +282,7 @@
 
   /* Colours fade smoothly (1.2 s, like the design) when the time changes.
      :where() keeps this weak, so the pins' own quicker hover fade still wins. */
-  :where([data-map-time] svg *) {
+  :where(#home-map svg *) {
     transition:
       fill 1.2s,
       stroke 1.2s,

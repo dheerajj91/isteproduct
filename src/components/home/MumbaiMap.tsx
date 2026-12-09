@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/Button";
 import { SaveButton } from "@/components/mylocal/SaveButton";
 import { prefersReducedMotion, useStore } from "@/lib/browser-store";
 import { distanceKm, formatKm } from "@/lib/geo";
-import { MAP_TIME_MODES, useAutoMapTime, type MapTimeMode } from "@/lib/map-theme";
+import { useMapTimeUpdater } from "@/lib/map-theme";
 import type { Neighbourhood } from "@/lib/types";
 import { mapRoute, toast } from "@/lib/ui-store";
 
@@ -18,8 +18,9 @@ import { mapRoute, toast } from "@/lib/ui-store";
   from the data (neighbourhood.mapPosition), so stops are not hard-coded here.
   The train travels along the rails to the chosen stop (same logic as the design).
 
-  Time of day (Auto / Sunrise / Sunset / Night): the frame gets
-  data-map-time="sunrise|sunset|night". Every colour and setting that changes
+  Time of day: follows Mumbai time by itself (no switch). The page's top
+  element gets data-map-time="sunrise|sunset|night" (see src/lib/map-time.ts).
+  Every colour and setting that changes
   (sky, sea, land, sun position, stars, moon, lit windows, shadows, train
   headlight...) is a CSS variable defined in globals.css, so the drawing
   below never needs to know which time it is.
@@ -297,8 +298,6 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
   // checked, and the one that covers the least track wins:
   //   - covering the red main line counts most (the train drives on it),
   //   - then the dotted branch lines to Juhu and Powai,
-  //   - then the day/night switch under the map (only Powai, top right, has
-  //     no other choice: it may overlap the switch's top edge a little),
   //   - the chosen stop itself is never covered.
   // If spots are equally good, the one nearest the stop wins.
   // (The design centres it above the stop, but that's right on top of the
@@ -333,7 +332,6 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
           return { x: p.x - f.left, y: p.y - f.top, weight };
         });
       });
-      const sw = map.querySelector("[data-time-switch]")?.getBoundingClientRect();
 
       // Spots to try: every 4px, plus the very last one (right against the map's edge).
       // 8px from the edges; 4px at the bottom, so Powai (top right) has just enough room below it.
@@ -344,7 +342,6 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
           const covers = (x: number, y: number, margin: number) => x > left - margin && x < left + w + margin && y > top - margin && y < top + h + margin;
           let cost = covers(cx, cy, 12) ? 1e6 : 0; // never on the stop (its dot is about 10px round)
           for (const p of track) if (covers(p.x, p.y, 4)) cost += p.weight;
-          if (sw && left < sw.right - f.left && left + w > sw.left - f.left) cost += 20 * Math.max(0, top + h - (sw.top - f.top)); // px over the switch
           cost += Math.hypot(left + w / 2 - cx, top + h / 2 - cy) / 1e4; // tie-break: nearer the stop
           if (cost < best.cost) best = { cost, left, top };
         }
@@ -435,11 +432,8 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
   const [ticketOpen, setTicketOpen] = useState(false);
   const current = stops[selected];
 
-  // Time of day: the chosen button, and the look actually shown
-  // ("auto" follows the real clock, re-checked every minute).
-  const [timeMode, setTimeMode] = useState<MapTimeMode>("auto");
-  const autoTime = useAutoMapTime();
-  const time = timeMode === "auto" ? autoTime : timeMode;
+  // Time of day: follows Mumbai time, re-checked every minute.
+  useMapTimeUpdater();
 
   // A running "Show on map" route: its ticket number (a new number cancels the
   // old route) and the stop it chose last.
@@ -559,7 +553,7 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
   const tape = "absolute z-10 h-[22px] w-16 -rotate-[38deg] border border-dashed border-ink/30 bg-tape";
 
   return (
-    <div id="home-map" data-map-time={time} className="relative mx-auto mb-7 w-full max-w-[640px] rounded-[20px] border-[3px] border-indigo bg-indigo shadow-indigo">
+    <div id="home-map" className="relative mx-auto mb-7 w-full max-w-[640px] rounded-[20px] border-[3px] border-indigo bg-indigo shadow-indigo">
       <i className={`${tape} -top-2 -left-5`} />
       <i className={`${tape} -right-5 -bottom-2`} />
 
@@ -733,9 +727,8 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
                 </text>
                 <circle
                   cx={x} cy={y} r="8" strokeWidth={4}
-                  className={`group-hover:fill-verm group-hover:stroke-paper ${on ? "fill-verm stroke-paper" : "fill-paper stroke-verm"} ${
-                    time === "night" ? "drop-shadow-[0_0_5px_var(--color-gold)]" : "" // dots glow at night
-                  }`}
+                  // dots glow at night (the page's data-map-time decides, see map-time.ts)
+                  className={`group-hover:fill-verm group-hover:stroke-paper ${on ? "fill-verm stroke-paper" : "fill-paper stroke-verm"} [[data-map-time=night]_&]:drop-shadow-[0_0_5px_var(--color-gold)]`}
                 />
               </g>
             );
@@ -768,28 +761,6 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
             </g>
           )}
         </svg>
-      </div>
-
-      {/* Time-of-day switch */}
-      <div
-        role="group"
-        data-time-switch
-        aria-label={home.timeOfDay.label}
-        className="absolute -bottom-[22px] left-1/2 z-10 flex -translate-x-1/2 rounded-full border-[3px] border-indigo bg-paper p-[3px] shadow-[3px_3px_0_var(--color-indigo)]"
-      >
-        {MAP_TIME_MODES.map((mode) => (
-          <button
-            key={mode}
-            type="button"
-            aria-pressed={mode === timeMode}
-            onClick={() => setTimeMode(mode)}
-            className={`cursor-pointer rounded-full px-2.5 py-1.5 text-[13px] font-bold sm:px-3.5 ${
-              mode === timeMode ? "bg-verm-strong text-white shadow-[0_0_0_2px_var(--color-indigo)]" : "text-indigo"
-            }`}
-          >
-            {home.timeOfDay.modes[mode]}
-          </button>
-        ))}
       </div>
 
       {ticketOpen && current && (
