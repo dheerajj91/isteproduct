@@ -16,6 +16,7 @@
   --color-paper: #fffbf1; /* Card background */
   --color-verm: #d95d39; /* Vermilion: primary accent */
   --color-verm-dark: #ad4224; /* Buttons and links */
+  --color-verm-strong: #cc4c27; /* Vermilion behind small white text (4.5:1 contrast) */
   --color-gold: #e9ac35; /* Marigold: highlights, tape, alert bar */
   --color-indigo: #344d73; /* Headings, dark sections, footer */
   --color-night: #22344f; /* Darker indigo */

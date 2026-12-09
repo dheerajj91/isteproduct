@@ -784,7 +784,7 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
             aria-pressed={mode === timeMode}
             onClick={() => setTimeMode(mode)}
             className={`cursor-pointer rounded-full px-2.5 py-1.5 text-[13px] font-bold sm:px-3.5 ${
-              mode === timeMode ? "bg-verm text-white shadow-[0_0_0_2px_var(--color-indigo)]" : "text-indigo"
+              mode === timeMode ? "bg-verm-strong text-white shadow-[0_0_0_2px_var(--color-indigo)]" : "text-indigo"
             }`}
           >
             {home.timeOfDay.modes[mode]}

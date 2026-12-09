@@ -35,7 +35,9 @@ export function MapAndGossip({ stops }: { stops: MapStop[] }) {
   const msg = messages[gossipIndex % messages.length];
 
   // Rotate the gossip every 6 s, unless paused or the tab is hidden.
+  // "Reduce motion" on: no automatic changes (you can still pick a stop on the map).
   useEffect(() => {
+    if (prefersReducedMotion()) return;
     const id = setInterval(() => {
       if (!paused.current && !document.hidden) setGossipIndex((i) => (i + 1) % messages.length);
     }, ROTATE_EVERY_MS);

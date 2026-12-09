@@ -179,6 +179,7 @@ export function TaxiTransition() {
       const a = (e.target as Element | null)?.closest?.("a[href]");
       if (!(a instanceof HTMLAnchorElement)) return;
       if ((a.target && a.target !== "_self") || a.hasAttribute("download")) return;
+      if (a.hasAttribute("data-no-taxi")) return; // e.g. "Skip to main content": the browser jumps and moves focus itself
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return; // other websites, mailto: ...
       e.preventDefault();

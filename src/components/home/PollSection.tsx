@@ -1,7 +1,7 @@
 "use client";
 // Runs in the browser: it knows today's date and remembers your vote.
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { home } from "@/content/site";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
@@ -23,7 +23,7 @@ export function TodayPollQuestion({ polls }: { polls: Poll[] }) {
 }
 
 /** Results: two bars, the winner in vermilion. */
-function Results({ poll, choice }: { poll: Poll; choice: 0 | 1 }) {
+function Results({ poll, choice, focusOnShow = false }: { poll: Poll; choice: 0 | 1; focusOnShow?: boolean }) {
   const counts = getPollCounts(poll, choice);
   const p0 = Math.round((counts[0] / (counts[0] + counts[1])) * 100);
   const percents = [p0, 100 - p0];
@@ -31,13 +31,18 @@ function Results({ poll, choice }: { poll: Poll; choice: 0 | 1 }) {
 
   // Bars start empty, then grow to their width (like the design).
   const [grown, setGrown] = useState(false);
+  // Just voted: the vote buttons are gone, so move focus here (screen readers read the result).
+  const boxRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (focusOnShow) boxRef.current?.focus();
+  }, [focusOnShow]);
   useEffect(() => {
     const id = requestAnimationFrame(() => requestAnimationFrame(() => setGrown(true)));
     return () => cancelAnimationFrame(id);
   }, []);
 
   return (
-    <div aria-live="polite">
+    <div ref={boxRef} tabIndex={-1} aria-live="polite" className="outline-none">
       <p>
         <b>{home.poll.youPicked} {poll.options[choice]}.</b> {home.poll.sampleResults}
       </p>
@@ -65,6 +70,7 @@ function Results({ poll, choice }: { poll: Poll; choice: 0 | 1 }) {
 export function PollSection({ polls }: { polls: Poll[] }) {
   const { today, poll, ready } = useTodaysPoll(polls);
   const myVote = useMyVote(poll, today);
+  const [justVoted, setJustVoted] = useState(false);
   const big =
     "min-h-24 cursor-pointer rounded-xl font-display text-[clamp(20px,3.4vw,28px)] font-bold text-white shadow-[4px_4px_0_var(--color-ink)] transition-transform hover:-translate-y-[3px] disabled:cursor-default";
 
@@ -85,7 +91,10 @@ export function PollSection({ polls }: { polls: Poll[] }) {
                   key={k}
                   type="button"
                   disabled={!ready}
-                  onClick={() => submitPollVote(poll, k)}
+                  onClick={() => {
+                    setJustVoted(true);
+                    submitPollVote(poll, k);
+                  }}
                   className={`${big} ${k === 0 ? "bg-verm-dark" : "bg-indigo"}`}
                 >
                   {poll.options[k]}
@@ -93,7 +102,7 @@ export function PollSection({ polls }: { polls: Poll[] }) {
               ))}
             </div>
           ) : (
-            <Results poll={poll} choice={myVote} />
+            <Results poll={poll} choice={myVote} focusOnShow={justVoted} />
           )}
         </Card>
       </Container>

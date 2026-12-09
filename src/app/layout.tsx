@@ -7,6 +7,7 @@ import { MyLocalPanel, type SavablePlace } from "@/components/mylocal/MyLocalPan
 import { StationsProvider } from "@/components/passport/Stations";
 import { DoodleDefs } from "@/components/ui/Doodle";
 import { Toaster } from "@/components/ui/Toaster";
+import { skipLink } from "@/content/site";
 import { getNeighbourhoods, getPlaces } from "@/lib/data";
 import "./globals.css";
 
@@ -58,11 +59,15 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       {/* On phones, 92px of space at the bottom so the tab bar never covers the footer (as in the design) */}
       <body className="flex min-h-screen flex-col max-desk:pb-[92px]">
+        {/* Hidden until the first Tab press: jumps past the header to the page content */}
+        <a href="#main" data-no-taxi className="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:rounded-lg focus:bg-paper focus:px-4 focus:py-2 focus:font-bold focus:text-indigo">
+          {skipLink}
+        </a>
         <DoodleDefs />
         {/* The stations (map order) and places for the passport stamps and badges, on every page */}
         <StationsProvider stations={neighbourhoods.map((n) => ({ slug: n.slug, shortName: n.shortName }))} places={savable}>
           <Navbar />
-          <main className="flex-1">{children}</main>
+          <main id="main" tabIndex={-1} className="flex-1 outline-none">{children}</main>
           <Footer />
           <MyLocalPanel places={savable} />
           <Toaster />

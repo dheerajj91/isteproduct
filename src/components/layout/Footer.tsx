@@ -4,8 +4,9 @@ import { Container } from "@/components/ui/Container";
 import { BackToTopButton } from "./BackToTopButton";
 
 export function Footer() {
+  // Cream focus outline: the usual dark red one is invisible on indigo
   return (
-    <footer className="mt-auto bg-indigo pt-14 pb-9 text-cream">
+    <footer className="mt-auto bg-indigo pt-14 pb-9 text-cream [&_:focus-visible]:outline-cream">
       <Container className="flex flex-col items-center gap-3.5 text-center">
         <p className="font-display text-[30px] font-extrabold">
           Mumbai <span className="font-marathi font-normal text-gold">{brand.marathiLocal}</span>

@@ -45,6 +45,9 @@ export const taxi = {
   otherStation: "Mumbai Central",
 };
 
+/** Hidden link that appears on the first Tab press (keyboard users). */
+export const skipLink = "Skip to main content";
+
 export const header = {
   myLocal: "My Local",
 };
@@ -330,6 +333,13 @@ export const placeholderPages = {
   comingSoon: "This page is coming soon.",
   explore: { title: "Explore", text: "One feed for news, events, places and hidden gems." },
   map: { title: "Interactive Map", text: "Pick a neighbourhood, then a category, then a listing." },
+};
+
+/** "Page not found" (any address that doesn't exist). */
+export const notFoundPage = {
+  title: "Wrong platform, yaar",
+  text: "This page doesn't exist, or it has moved. Hop back on the line.",
+  back: "← Back to the map",
 };
 
 /** Submit a listing (/submit, PRD 5.4). Look from the design's "Spot something?" form. */

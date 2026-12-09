@@ -2,7 +2,7 @@
 // Runs in the browser: badges, chips and the Area dropdown react instantly.
 
 import { useSearchParams } from "next/navigation";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { placesPage as t } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Doodle } from "@/components/ui/Doodle";
@@ -34,6 +34,14 @@ export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = nul
   // null = not touched yet, so use ?area= from the address (the map ticket's "See places here")
   const [areaChoice, setAreaChoice] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  // "Show all": the button disappears, so move focus to the first newly shown place.
+  const listRef = useRef<HTMLUListElement>(null);
+  const focusNewPlaces = useRef(false);
+  useEffect(() => {
+    if (!showAll || !focusNewPlaces.current) return;
+    focusNewPlaces.current = false;
+    listRef.current?.querySelectorAll<HTMLAnchorElement>("a[href^='/places/']")[FIRST_PAGE]?.focus();
+  }, [showAll]);
   const search = useSearch("place");
   const typeSearch = (q: string) => { search.setQuery(q); setShowAll(false); };
 
@@ -120,7 +128,7 @@ export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = nul
         {t.count(shown.length, matching.length, near)}
       </p>
 
-      <ul className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
+      <ul ref={listRef} className="grid grid-cols-[repeat(auto-fill,minmax(250px,1fr))] gap-6">
         {shown.map((p, i) => <PlaceCard key={p.id} place={p} areaName={areaName(p.areaSlug)} categoryLabel={cardLabels[p.categorySlug] ?? p.categorySlug} pictureVariant={i} />)}
       </ul>
 
@@ -135,7 +143,7 @@ export function PlacesBrowser({ places, areas, badges, cardLabels, urlArea = nul
 
       {!showAll && matching.length > FIRST_PAGE && (
         <div className="mt-7 text-center">
-          <Button variant="outline" onClick={() => setShowAll(true)}>{t.more}</Button>
+          <Button variant="outline" onClick={() => { focusNewPlaces.current = true; setShowAll(true); }}>{t.more}</Button>
         </div>
       )}
     </>

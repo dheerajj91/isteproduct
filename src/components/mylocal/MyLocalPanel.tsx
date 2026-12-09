@@ -41,10 +41,21 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
   const [confirming, setConfirming] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
+  const removedAt = useRef<number | null>(null); // which row was just removed (to move focus)
 
   const saved = savedIds.map((id) => places.find((p) => p.id === id)).filter((p): p is SavablePlace => Boolean(p));
   const route = planRoute(savedIds, places);
   const planReady = route.length >= 3;
+
+  // After "Remove", the button you pressed is gone. Move focus to the next
+  // Remove button (or the one above it), or to ✕ when the list is empty.
+  useEffect(() => {
+    if (removedAt.current === null) return;
+    const buttons = listRef.current?.querySelectorAll("button") ?? [];
+    (buttons[Math.min(removedAt.current, buttons.length - 1)] ?? closeRef.current)?.focus();
+    removedAt.current = null;
+  }, [saved.length]);
 
   const close = () => {
     setConfirming(false);
@@ -125,8 +136,8 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
         </div>
 
         {/* Saved places */}
-        <ul>
-          {saved.map((p) => (
+        <ul ref={listRef}>
+          {saved.map((p, i) => (
             <li key={p.id} className="flex items-center justify-between gap-3 border-t border-line py-3">
               <div>
                 <b>{p.title}</b>
@@ -137,6 +148,7 @@ export function MyLocalPanel({ places }: { places: SavablePlace[] }) {
                 className={smallButton}
                 aria-label={`Remove ${p.title} from My Local`}
                 onClick={() => {
+                  removedAt.current = i;
                   toggleSavedPlace(p.id);
                   toast(myLocal.removed);
                 }}

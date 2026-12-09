@@ -95,6 +95,8 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
           type="button"
           aria-label={home.alertButtons.close}
           onClick={() => {
+            // The bar (and this button) disappears: move focus to the page content
+            document.getElementById("main")?.focus({ preventScroll: true });
             closeAlerts();
             toast(home.alertClosedToast);
           }}
