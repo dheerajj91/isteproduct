@@ -182,6 +182,14 @@
   }
 }
 
+/* Motion timings for small "smoothness" touches (class: duration-(--motion-fade)).
+   All of them switch off with "reduce motion" (see the end of this file). */
+@layer base {
+  :root {
+    --motion-fade: 300ms; /* things fading in once they're ready (e.g. the alert bar) */
+  }
+}
+
 /*
   ============================================================
   MAP TIME OF DAY (values from the design's .frame[data-t=...])

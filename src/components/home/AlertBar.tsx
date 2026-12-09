@@ -21,6 +21,8 @@ import { toast } from "@/lib/ui-store";
   - Only alerts that are valid today are shown. "Today" is only known in
     the browser, so the bar appears once the page is running there.
   - "Reduce motion" setting on: starts paused.
+  - Until "today" is known, an invisible copy of the bar holds its space,
+    so the page doesn't jump down when the real bar appears (it fades in).
 */
 
 const ROTATE_EVERY_MS = 4000;
@@ -64,14 +66,17 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
     return () => clearTimeout(id);
   }, [index, paused, holding, count, goNext]);
 
-  if (closed || count === 0) return null;
-  const alert = current[index % count];
+  const waiting = today === null; // not known yet: hold the space, invisibly
+  if (closed || alerts.length === 0 || (!waiting && count === 0)) return null;
+  const alert = waiting ? alerts[0] : current[index % count];
   const button = "min-h-11 min-w-11 cursor-pointer px-2 text-sm font-bold underline underline-offset-[3px]";
 
   return (
     <section
       aria-label="City alerts"
-      className="bg-gold py-1 text-sm text-ink"
+      aria-hidden={waiting || undefined}
+      inert={waiting}
+      className={`bg-gold py-1 text-sm text-ink transition-opacity duration-(--motion-fade) ${waiting ? "opacity-0" : "opacity-100"}`}
       onMouseEnter={() => setHolding(true)}
       onMouseLeave={() => setHolding(false)}
       onFocus={() => setHolding(true)}
@@ -85,8 +90,9 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
         <p className={`min-w-0 flex-1 py-1.5 transition-opacity duration-300 ${fading ? "opacity-0" : "opacity-100"}`}>
           {alert.message}
         </p>
-        <button type="button" aria-pressed={paused} onClick={() => setPaused((p) => !p)} className={button}>
-          {paused ? home.alertButtons.play : home.alertButtons.pause}
+        {/* While waiting, show what the server showed ("Pause"): "reduce motion" is only known in the browser */}
+        <button type="button" aria-pressed={!waiting && paused} onClick={() => setPaused((p) => !p)} className={button}>
+          {paused && !waiting ? home.alertButtons.play : home.alertButtons.pause}
         </button>
         <button type="button" onClick={goNext} className={button}>
           {home.alertButtons.next}
