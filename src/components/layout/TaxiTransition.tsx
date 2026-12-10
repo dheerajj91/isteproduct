@@ -19,14 +19,21 @@ import { prefersReducedMotion } from "@/lib/browser-store";
           really on screen (at most 8 s),
        c. the taxi drives off to the right (1.6 s) and shows the new page.
   2. Browser Back/Forward: the browser changes the page at once (it can't be
-     held back), so the panel covers the screen straight away and then
-     drives off: the second half of the ride.
+     held back), so the new page shows for a moment; then the same full
+     ride plays: in from the left, wait for the page, off to the right.
   3. Fallback: if the page changes in any other way while no taxi is on
-     screen, the same half ride plays.
+     screen, the same ride plays.
 
-  Every navigation gets a new ticket number. A newer click or Back takes
-  over the taxi from wherever it is, so a running taxi or a quick double
-  click can never block one; the older one just stops.
+  ONE DIRECTION ONLY: the taxi always faces right and only ever moves to
+  the right. It starts fully off the left edge and ends fully off the right
+  edge; it never reverses or jumps.
+  - A newer click or Back while the taxi is driving in or covering the
+    screen: it keeps going from where it is (the roof board changes).
+  - A newer click while it's driving off: it finishes driving off, then a
+    new taxi comes in from the left for the newest click.
+  - Back/Forward while it's driving off: it just finishes (that reveals the
+    new page); no second taxi.
+  Every navigation gets a new ticket number; only the newest one may act.
   "Reduce motion" setting on: no taxi, the page changes straight away.
 */
 
@@ -41,7 +48,6 @@ const EASE_OUT = "cubic-bezier(.3,.6,.65,1)";
 // "pom pom" speech bubble timings
 const HORN_IN: Keyframe[] = [{ opacity: 0 }, { opacity: 0, offset: 0.76 }, { opacity: 1, offset: 0.84 }, { opacity: 1 }]; // pops up as the screen gets covered
 const HORN_OUT: Keyframe[] = [{ opacity: 1 }, { opacity: 1, offset: 0.2 }, { opacity: 0, offset: 0.28 }, { opacity: 0 }]; // already up: goes away
-const HORN_HALF: Keyframe[] = [{ opacity: 0 }, { opacity: 1, offset: 0.05 }, { opacity: 1, offset: 0.35 }, { opacity: 0, offset: 0.42 }, { opacity: 0 }]; // Back/Forward
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 // Wait for an animation to end (also fine if it was cancelled)
@@ -74,7 +80,9 @@ export function TaxiTransition() {
 
   useEffect(() => {
     let ticket = 0; // goes up by one for every navigation; only the newest may act
-    let onScreen = false; // the taxi is showing
+    let phase: "idle" | "in" | "off" = "idle"; // "in" = driving in or covering the screen, "off" = driving off
+    let leaving: Promise<void> = Promise.resolve(); // the drive-off playing now (if any)
+    let drivingIn: Animation | null = null; // the drive-in playing now (if any)
     let running: Animation[] = []; // the panel/horn animations playing now
 
     const w = () => wrap.current;
@@ -102,7 +110,6 @@ export function TaxiTransition() {
       setStation(stationFor(destination));
       const el = w();
       if (el) el.style.visibility = "visible";
-      onScreen = true;
     }
 
     function hide() {
@@ -110,23 +117,33 @@ export function TaxiTransition() {
       running = [];
       const el = w();
       if (el) el.style.visibility = "";
-      onScreen = false;
+      phase = "idle"; // the panel is back off the left edge (its start position)
     }
 
-    /** Drive in from wherever the panel is now until it covers the screen. True if still the newest ticket. */
+    /** Drive in (to the right) from wherever the panel is now until it covers the screen. True if still the newest ticket. */
     async function cover(my: number) {
-      const from = panelX();
-      const duration = (Math.abs(from) / 100) * DRIVE_IN; // already part-way: shorter
-      const ride = play([{ transform: `translateX(${from}%)` }, { transform: "translateX(0)" }], { duration, easing: from < 0 ? EASE_IN : "ease-in-out" }, HORN_IN);
+      // Already driving in (a quick second click): don't restart, just keep that same drive going.
+      if (phase === "in" && drivingIn?.playState === "running") {
+        await finished(drivingIn);
+        return my === ticket;
+      }
+      phase = "in";
+      const from = Math.min(0, panelX()); // left of the covering spot: only ever moves right
+      const duration = (-from / 100) * DRIVE_IN;
+      const ride = play([{ transform: `translateX(${from}%)` }, { transform: "translateX(0)" }], { duration, easing: EASE_IN }, HORN_IN);
+      drivingIn = ride;
       if (ride) await finished(ride);
       return my === ticket;
     }
 
-    /** Drive off to the right and hide. */
-    async function driveOff(my: number, hornFrames: Keyframe[]) {
-      const ride = play([{ transform: "translateX(0)" }, { transform: "translateX(100%)" }], { duration: DRIVE_OFF, easing: EASE_OUT }, hornFrames);
-      if (ride) await finished(ride);
-      if (my === ticket) hide();
+    /** Drive off to the right, then hide (back to the start position, off the left edge). */
+    function driveOff() {
+      phase = "off";
+      const ride = play([{ transform: "translateX(0)" }, { transform: "translateX(100%)" }], { duration: DRIVE_OFF, easing: EASE_OUT }, HORN_OUT);
+      leaving = (ride ? finished(ride) : Promise.resolve()).then(() => {
+        if (phase === "off") hide();
+      });
+      return leaving;
     }
 
     /** Wait until the address bar shows `page` (= the new page is on screen). True if still the newest ticket. */
@@ -150,26 +167,41 @@ export function TaxiTransition() {
       }
     }
 
-    // 1. A link was clicked: full ride.
-    async function ride(url: URL) {
+    /**
+     * One ride, always left to right: in from the left (or on from where the
+     * taxi already is), `change` the page once the screen is covered, wait for
+     * `page` to be on screen, then off to the right.
+     */
+    async function trip(destination: string, page: string, change?: () => void) {
       const my = ++ticket;
-      if (prefersReducedMotion()) return goTo(url);
-      show(url.pathname);
+      if (phase === "off") {
+        await leaving; // let the taxi that's leaving finish; a new one starts from the left
+        if (my !== ticket) return; // an even newer navigation took over
+      }
+      show(destination);
       if (!(await cover(my))) return; // a newer navigation took over
-      goTo(url);
-      if (!(await waitFor(pageOf(url), my))) return;
-      await driveOff(my, HORN_OUT);
+      change?.();
+      if (!(await waitFor(page, my))) return;
+      await driveOff();
     }
 
-    // 2 + 3. The page already changed (Back/Forward, or anything else): half ride.
-    async function halfRide() {
-      const my = ++ticket;
+    // 1. A link was clicked: full ride, the page changes under the taxi.
+    function ride(url: URL) {
+      if (prefersReducedMotion()) {
+        ticket++;
+        return goTo(url);
+      }
+      trip(url.pathname, pageOf(url), () => goTo(url));
+    }
+
+    // 2 + 3. The page already changed (Back/Forward, or anything else): the same full ride.
+    function afterPageChanged() {
       if (prefersReducedMotion()) return;
-      show(location.pathname);
-      play([{ transform: "translateX(0)" }, { transform: "translateX(0)" }], { duration: 0 }, [{ opacity: 0 }]); // cover at once
-      const page = pageOf(location);
-      if (!(await waitFor(page, my))) return;
-      await driveOff(my, HORN_HALF);
+      if (phase === "off") {
+        ticket++; // cancel a click that was waiting for this taxi: the browser's page wins
+        return; // the taxi driving off already reveals the new page
+      }
+      trip(location.pathname, pageOf(location));
     }
 
     // Catch link clicks before Next.js's <Link> does. Calling preventDefault()
@@ -187,12 +219,12 @@ export function TaxiTransition() {
     };
 
     // Back/Forward
-    const onPopState = () => halfRide();
+    const onPopState = () => afterPageChanged();
 
     // Fallback: the page changed while no taxi was showing. (Our own rides and
     // Back/Forward put the taxi on screen BEFORE the page changes, so they don't count.)
     onRouteChange.current = () => {
-      if (!onScreen) halfRide();
+      if (phase === "idle") afterPageChanged();
     };
 
     window.addEventListener("click", onClick, true); // "true" = before everything else
