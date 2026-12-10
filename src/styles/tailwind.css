@@ -1,0 +1,44 @@
+/*
+ * Layer 3: exposes the tokens to Tailwind v4 as utility classes.
+ *
+ * `@theme inline` makes utilities reference the variables (for example
+ * bg-surface -> background-color: var(--surface)) instead of copying their
+ * values, so phase changes in theme.css reach every Tailwind class too.
+ */
+
+@theme inline {
+  /* Role-based colours: use these in components */
+  --color-surface: var(--surface);
+  --color-surface-raised: var(--surface-raised);
+  --color-body: var(--text); /* text-body */
+  --color-muted: var(--text-muted); /* text-muted */
+  --color-heading: var(--heading);
+  --color-accent: var(--accent);
+  --color-accent-alt: var(--accent-alt);
+  --color-border: var(--border);
+  --color-highlight: var(--highlight);
+  --color-action: var(--action);
+  --color-action-text: var(--action-text);
+
+  /* Fixed brand colours: for areas that keep their colour in every phase (e.g. the footer) */
+  --color-cream: var(--c-cream);
+  --color-paper: var(--c-paper);
+  --color-vermilion: var(--c-vermilion);
+  --color-gold: var(--c-gold);
+  --color-indigo: var(--c-indigo);
+  --color-ink: var(--c-ink);
+
+  /* Fonts: font-sans (default body), font-display, font-deva, font-hand */
+  --font-sans: var(--font-body);
+  --font-display: var(--font-heading);
+  --font-deva: var(--font-devanagari);
+  --font-hand: var(--font-handwritten);
+
+  /* Page container: max-w-page */
+  --container-page: var(--page-max);
+}
+
+@theme {
+  /* Mobile layout switch from the prototype; enables nav: and max-nav: variants */
+  --breakpoint-nav: 53.75rem; /* 860px */
+}
