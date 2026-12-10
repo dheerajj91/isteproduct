@@ -16,6 +16,7 @@ import type {
   Category,
   ContentType,
   EventItem,
+  Holiday,
   Neighbourhood,
   NewsItem,
   Place,
@@ -122,6 +123,15 @@ export async function searchContent(
       return words.every((w) => text.includes(w));
     })
     .map((item) => ({ type: item.type, id: item.id }));
+}
+
+/* ---------- Holidays and city days (Calendar page) ---------- */
+/** Public holidays and city days, earliest first.
+    Optional filter: kind ("holiday" or "city"). */
+export async function getHolidays(options: { kind?: Holiday["kind"] } = {}): Promise<Holiday[]> {
+  return dummy.holidays
+    .filter((h) => !options.kind || h.kind === options.kind)
+    .sort((a, b) => a.date.localeCompare(b.date));
 }
 
 /* ---------- Polls ---------- */

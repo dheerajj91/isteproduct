@@ -41,7 +41,7 @@ export const taxi = {
   fare: "Fare: ₹0, free ride, bhai",
   horn: "pom pom",
   // The destination board on the taxi roof, by the first part of the address
-  stations: { "/": "Churchgate", "/events": "Dadar", "/places": "Bandra", "/news": "Mumbai Central" } as Record<string, string>,
+  stations: { "/": "Churchgate", "/events": "Dadar", "/calendar": "Kurla", "/places": "Bandra", "/news": "Mumbai Central" } as Record<string, string>,
   otherStation: "Mumbai Central",
 };
 
@@ -233,6 +233,78 @@ export const eventsPage = {
     area: "Area",
     noBooking: "No booking needed. Just turn up.",
   },
+};
+
+/** Calendar page (/calendar). Text from design v29. */
+export const calendarPage = {
+  backToMap: "← Back to the map",
+  title: "The city's timetable",
+  /** The link to it in the Events page header */
+  link: "Calendar view →",
+  nextStation: { label: "Agla station: Places →", href: "/places" },
+
+  /* Note at the top */
+  nextHoliday: "★ Next holiday",
+  nextEvent: "✿ Next event",
+  noHolidays: "No more holidays listed",
+  noHolidaysHint: "Check back soon",
+  noEvents: "No upcoming events",
+  noEventsHint: "Submit one from Places",
+  /** "today", "tomorrow", "in 12 days" */
+  inDays: (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`),
+
+  /* Month header */
+  previousMonth: "Previous month",
+  nextMonth: "Next month",
+  today: "Today",
+  weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
+  gridLabel: (month: string) => `Days in ${month}`,
+  /** One caption per month, January first */
+  captions: [
+    "Patang uda, resolutions udao.",
+    "Chai for two, please.",
+    "Rang barse, kapde kharab.",
+    "Aam season, no further questions.",
+    "Hot, hotter, Mumbai.",
+    "First rain. Chai. Window seat.",
+    "Monsoon mode: ON.",
+    "Ganpati bappa morya!",
+    "Boarding the festive express.",
+    "Garba nights, sore feet.",
+    "Diyas, mithai and a lot of traffic.",
+    "Last train of the year. Hop on.",
+  ],
+
+  /* Filters */
+  filtersLabel: "Filter by event type",
+  holidays: "★ Holidays",
+  cityDays: "✿ City days",
+
+  /* Holidays, city days and long weekends */
+  publicHoliday: "Public holiday",
+  cityDay: "City day",
+  moonNote: "moon-based, may shift by a day",
+  approxNote: "approximate, varies by a few days",
+  daysOff: (n: number) => `${n} days off`,
+  longWeekend: (n: number) => `Long weekend: ${n} days off`,
+  longWeekendRange: (from: string, to: string) => `${from} to ${to}`,
+  planThis: "Plan this",
+
+  /* Day panel and month list */
+  pickADay: "Tap a day to see what is on.",
+  eventCount: (n: number) => `${n} event${n === 1 ? "" : "s"}`,
+  noEventsOnDay: "no events",
+  more: (n: number) => `+${n} more`,
+  nothingOn: "Nothing on yet, bhai.",
+  submitOne: "Submit one",
+  /** Groups used when a day has more than 4 events. Hours: from (inclusive) to (exclusive). */
+  timesOfDay: [
+    { label: "Morning", from: 0, to: 12 },
+    { label: "Afternoon", from: 12, to: 16 },
+    { label: "Evening", from: 16, to: 21 },
+    { label: "Late night", from: 21, to: 25 },
+  ],
+  thisMonth: "This month",
 };
 
 /** Places page (/places) and place detail pages (/places/[slug]). Text from design v16. */

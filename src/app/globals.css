@@ -30,6 +30,18 @@
   --color-new-dot: #f29a1f; /* "new" dot on unread local updates */
   --color-error: #8a1f0b; /* form error messages and invalid field borders */
 
+  /* Event types on the Calendar page (colour dots and filter chips).
+     Mostly theme colours; hackathon blue comes from design v29. */
+  --color-event-concerts: #d95d39; /* vermilion */
+  --color-event-workshops: #66834d; /* olive */
+  --color-event-hackathons: #6f8fc4; /* blue (design v29) */
+  --color-event-performances: #e9ac35; /* marigold */
+  --color-event-stand-up: #344d73; /* indigo */
+  --color-event-exhibitions: #ad4224; /* dark red */
+  --color-event-community-meetups: #4f6a39; /* dark olive */
+  --color-event-college-events: #f29a1f; /* marigold-orange */
+  --color-event-other: #ad4224; /* any new type without its own colour */
+
   /* Hand-drawn map illustration. These are the SUNRISE colours; the sunset
      and night versions are further down ("Map time of day"). */
   --color-map-tint: #f7f0df; /* light washed over the land */

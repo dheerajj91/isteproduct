@@ -67,6 +67,16 @@ export type EventItem = ContentBase & {
   goingCount: number; // how many people said "Going" (sample number for now)
 };
 
+/** A public holiday or city day, shown on the Calendar page. */
+export type Holiday = {
+  date: string; // first day, "2026-01-26"
+  name: string;
+  kind: "holiday" | "city"; // public holiday (★) or city day (✿)
+  days: number; // how many days in a row it lasts (usually 1)
+  /** "moon": moon-based, may shift by a day. "approx": varies by a few days. null: fixed date. */
+  dateNote: "moon" | "approx" | null;
+};
+
 export type PriceRange = "Free" | "Under ₹200" | "₹200-500" | "₹500+";
 
 export type Place = ContentBase & {
