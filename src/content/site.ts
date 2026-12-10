@@ -17,11 +17,12 @@ export const brand = {
   taglineMarathi: "आपली मुंबई, तुमचा पुढचा थांबा.",
 };
 
-/** Main navigation, matching design v16. Order here = order on screen.
+/** Main navigation, matching design v29 (Calendar added). Order here = order on screen.
     ("Submit a listing" is the separate button below: submitLink.) */
 export const navLinks: NavLink[] = [
   { label: "Home", href: "/", icon: "star" },
   { label: "Events", href: "/events", icon: "taxi" },
+  { label: "Calendar", href: "/calendar", icon: "calendar" },
   { label: "Places", href: "/places", icon: "chai" },
   { label: "News", href: "/news", icon: "tiffin" },
 ];

@@ -6,7 +6,7 @@ import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";
 import { Strap } from "@/components/ui/Strap";
-import { eventsPage as t } from "@/content/site";
+import { calendarPage, eventsPage as t } from "@/content/site";
 import { toOptions } from "@/lib/categories";
 import { getCategories, getEvents, getNeighbourhoods } from "@/lib/data";
 
@@ -46,10 +46,16 @@ export default async function EventsPage() {
 
       <section className="bg-indigo py-[72px] text-cream [&_:focus-visible]:outline-cream">
         <Container>
-          <h1 className="flex items-center gap-3 text-[32px] text-cream md:text-[40px]">
-            {t.title}
-            <Doodle name="auto" className="h-12 w-16 text-cream" />
-          </h1>
+          {/* Title, with "Calendar view →" on the right (design v29) */}
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <h1 className="flex items-center gap-3 text-[32px] text-cream md:text-[40px]">
+              {t.title}
+              <Doodle name="auto" className="h-12 w-16 text-cream" />
+            </h1>
+            <Link href="/calendar" className="inline-flex min-h-11 items-center font-bold text-cream underline underline-offset-4">
+              {calendarPage.link}
+            </Link>
+          </div>
 
           {/* The page is built ahead of time. The browser then reads ?area=
               from the address; until then the fallback shows all events. */}

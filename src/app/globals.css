@@ -29,6 +29,7 @@
   --color-taxi: #f6c915; /* Kaali-peeli taxi yellow (doodle) */
   --color-new-dot: #f29a1f; /* "new" dot on unread local updates */
   --color-error: #8a1f0b; /* form error messages and invalid field borders */
+  --color-rain-cloud: #cfdbf2; /* light blue rain cloud doodle (Calendar, design v29) */
 
   /* Event types on the Calendar page (colour dots and filter chips).
      Mostly theme colours; hackathon blue comes from design v29. */
