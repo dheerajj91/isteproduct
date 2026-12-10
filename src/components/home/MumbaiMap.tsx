@@ -293,66 +293,51 @@ function Boat({ x, y, color }: { x: number; y: number; color: "verm" | "gold" })
 function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
 
-  // Where it goes on tablets/laptops: somewhere inside the map (8px from its
-  // edges) that keeps the train and the track visible. Every possible spot is
-  // checked, and the one that covers the least track wins:
-  //   - covering the red main line counts most (the train drives on it),
-  //   - then the dotted branch lines to Juhu and Powai,
-  //   - the chosen stop itself is never covered.
-  // If spots are equally good, the one nearest the stop wins.
-  // (The design centres it above the stop, but that's right on top of the
-  // line, so it hid the train.) On phones it slides up from the bottom of the
-  // screen instead (see the classes), so nothing is set there.
+  // Where it goes (design v29): never on top of the map.
+  //   - Wide screens: to the LEFT of the map frame (24px gap), level with the
+  //     chosen stop but kept within the frame's height.
+  //   - Not enough room on the left: BELOW the frame (44px under it), 300-380px
+  //     wide, and the page scrolls just enough to show it.
+  // It's positioned relative to the map frame (#home-map), so it stays in the
+  // page's normal keyboard order. A real resize (width change) closes it, like
+  // the design; height-only changes (phone address bar) don't.
   useLayoutEffect(() => {
     const el = ref.current;
     const map = el?.closest<HTMLElement>("#home-map");
-    if (!el || !map) return;
-    const place = () => {
-      if (matchMedia("(max-width: 639px)").matches) {
-        el.style.left = el.style.top = "";
-        return;
-      }
-      const dot = map.querySelector('[data-pin][aria-pressed="true"] circle:last-of-type');
-      const svg = map.querySelector("svg");
-      const ctm = svg?.getScreenCTM();
-      if (!dot || !svg || !ctm) return;
-      // The map's inside (within its 3px border): left/top on the ticket count from there
-      const outer = map.getBoundingClientRect(), d = dot.getBoundingClientRect();
-      const f = { left: outer.left + map.clientLeft, top: outer.top + map.clientTop, width: map.clientWidth, height: map.clientHeight };
-      const w = el.offsetWidth, h = el.offsetHeight;
-      const cx = d.left + d.width / 2 - f.left, cy = d.top + d.height / 2 - f.top;
-
-      // Points along the drawn track, in pixels inside the map
-      const track = [...svg.querySelectorAll<SVGPathElement>("[data-rail]")].flatMap((rail) => {
-        const weight = rail.dataset.rail === "main" ? 10 : 1;
-        const length = rail.getTotalLength();
-        return Array.from({ length: Math.ceil(length / 6) + 1 }, (_, i) => {
-          const at = rail.getPointAtLength(Math.min(i * 6, length));
-          const p = new DOMPoint(at.x, at.y).matrixTransform(ctm); // drawing units -> screen pixels
-          return { x: p.x - f.left, y: p.y - f.top, weight };
-        });
-      });
-
-      // Spots to try: every 4px, plus the very last one (right against the map's edge).
-      // 8px from the edges; 4px at the bottom, so Powai (top right) has just enough room below it.
-      const steps = (max: number) => [...Array.from({ length: Math.max(0, Math.floor((max - 8) / 4)) + 1 }, (_, i) => 8 + i * 4), max];
-      let best = { cost: Infinity, left: 8, top: 8 };
-      for (const left of steps(f.width - w - 8)) {
-        for (const top of steps(f.height - h - 4)) {
-          const covers = (x: number, y: number, margin: number) => x > left - margin && x < left + w + margin && y > top - margin && y < top + h + margin;
-          let cost = covers(cx, cy, 12) ? 1e6 : 0; // never on the stop (its dot is about 10px round)
-          for (const p of track) if (covers(p.x, p.y, 4)) cost += p.weight;
-          cost += Math.hypot(left + w / 2 - cx, top + h / 2 - cy) / 1e4; // tie-break: nearer the stop
-          if (cost < best.cost) best = { cost, left, top };
-        }
-      }
-      el.style.left = `${best.left}px`;
-      el.style.top = `${best.top}px`;
-    };
-    place();
-    addEventListener("resize", place);
-    return () => removeEventListener("resize", place);
+    const dot = map?.querySelector('[data-pin][aria-pressed="true"] circle:last-of-type');
+    if (!el || !map || !dot) return;
+    const f = map.getBoundingClientRect(), d = dot.getBoundingClientRect();
+    const vw = document.documentElement.clientWidth;
+    const cy = d.top + d.height / 2;
+    const gap = 24;
+    // left/top below count from the inside of the frame's border
+    const inX = f.left + map.clientLeft, inY = f.top + map.clientTop;
+    el.style.width = "";
+    let w = el.offsetWidth;
+    const h = el.offsetHeight;
+    if (f.left - w - gap >= 8) {
+      const top = Math.max(f.top, Math.min(cy - h / 2, f.bottom - h));
+      el.style.left = `${f.left - w - gap - inX}px`;
+      el.style.top = `${top - inY}px`;
+      return;
+    }
+    w = Math.min(vw - 16, Math.max(300, Math.min(f.width, 380)));
+    el.style.width = `${w}px`;
+    el.style.left = `${Math.max(8, Math.min(f.left, vw - w - 8)) - inX}px`;
+    el.style.top = `${f.bottom + 44 - inY}px`;
+    el.scrollIntoView({ block: "nearest", behavior: prefersReducedMotion() ? "auto" : "smooth" });
   }, [stop.slug]);
+
+  // A real resize (the width changes) closes the ticket, like the design.
+  useEffect(() => {
+    let width = innerWidth;
+    const onResize = () => {
+      if (innerWidth !== width) onClose();
+      width = innerWidth;
+    };
+    addEventListener("resize", onResize);
+    return () => removeEventListener("resize", onResize);
+  }, [onClose]);
 
   // Move keyboard focus into the ticket when it opens (like the design).
   useEffect(() => ref.current?.focus({ preventScroll: true }), [stop.slug]);
@@ -364,7 +349,8 @@ function Ticket({ stop, onClose }: { stop: MapStop; onClose: () => void }) {
       aria-labelledby="ticket-title"
       tabIndex={-1}
       data-ticket
-      className="fixed inset-x-0 bottom-0 z-40 max-h-[80vh] overflow-auto rounded-t-[18px] border-[2.5px] border-ink bg-paper px-4 pt-3.5 pb-[calc(14px+env(safe-area-inset-bottom))] text-ink shadow-sticker-lg max-sm:top-auto! max-sm:right-0! max-sm:bottom-0! max-sm:left-0! sm:absolute sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:w-[300px] sm:overflow-visible sm:rounded-[10px] sm:pb-3"
+      // max-desk:scroll-mb: when it scrolls into view on phones, stay clear of the 92px bottom tab bar
+      className="absolute z-40 w-[300px] max-w-[calc(100vw-16px)] scroll-mb-2 rounded-[10px] border-[2.5px] border-ink bg-paper px-4 pt-3.5 pb-3 text-ink shadow-sticker-lg max-desk:scroll-mb-[100px]"
     >
       <button
         type="button"
@@ -682,9 +668,9 @@ export function MumbaiMap({ stops, selected, onSelect, you = null }: MapProps) {
           <path d={LAND} className="pointer-events-none fill-map-tint" style={{ opacity: v("tint-opacity") }} />
 
           {/* Railway lines */}
-          <path ref={mainRail} data-rail="main" d={RAIL} className="fill-none stroke-verm" strokeWidth={3} strokeLinecap="round" />
-          <path ref={powaiRail} data-rail="branch" d={RAIL_POWAI} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
-          <path ref={juhuRail} data-rail="branch" d={RAIL_JUHU} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
+          <path ref={mainRail} d={RAIL} className="fill-none stroke-verm" strokeWidth={3} strokeLinecap="round" />
+          <path ref={powaiRail} d={RAIL_POWAI} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
+          <path ref={juhuRail} d={RAIL_JUHU} className="fill-none stroke-verm" strokeWidth={3} strokeDasharray="2 8" strokeLinecap="round" />
 
           {/* "Where am I?": dotted line from you to the gossip's stop */}
           {youSpot && youStop && (
