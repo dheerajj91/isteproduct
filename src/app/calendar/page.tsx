@@ -1,9 +1,11 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import { CalendarBrowser } from "@/components/calendar/CalendarBrowser";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
 import { NextStation } from "@/components/ui/NextStation";
 import { calendarPage as t } from "@/content/site";
+import { getEvents, getHolidays } from "@/lib/data";
 
 export const metadata: Metadata = { title: "Calendar · Mumbai Local – मुंबई" };
 
@@ -13,6 +15,8 @@ export const metadata: Metadata = { title: "Calendar · Mumbai Local – मु�
   Everything is read through the data layer (getEvents, getHolidays).
 */
 export default async function CalendarPage() {
+  const [events, holidays] = await Promise.all([getEvents(), getHolidays()]);
+
   return (
     <>
       <Container className="pt-3">
@@ -27,6 +31,10 @@ export default async function CalendarPage() {
             {t.title}
             <Doodle name="calendar" className="h-12 w-12 text-indigo" />
           </h1>
+
+          <div className="mt-6">
+            <CalendarBrowser events={events} holidays={holidays} />
+          </div>
         </Container>
       </section>
 

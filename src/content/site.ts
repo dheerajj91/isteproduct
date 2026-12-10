@@ -260,6 +260,7 @@ export const calendarPage = {
   today: "Today",
   weekdays: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
   gridLabel: (month: string) => `Days in ${month}`,
+  keyboardHint: "Use the arrow keys to move between days, and Page Up or Page Down to change the month.",
   /** One caption per month, January first */
   captions: [
     "Patang uda, resolutions udao.",

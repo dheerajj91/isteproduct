@@ -29,19 +29,7 @@
   --color-taxi: #f6c915; /* Kaali-peeli taxi yellow (doodle) */
   --color-new-dot: #f29a1f; /* "new" dot on unread local updates */
   --color-error: #8a1f0b; /* form error messages and invalid field borders */
-  --color-rain-cloud: #cfdbf2; /* light blue rain cloud doodle (Calendar, design v29) */
 
-  /* Event types on the Calendar page (colour dots and filter chips).
-     Mostly theme colours; hackathon blue comes from design v29. */
-  --color-event-concerts: #d95d39; /* vermilion */
-  --color-event-workshops: #66834d; /* olive */
-  --color-event-hackathons: #6f8fc4; /* blue (design v29) */
-  --color-event-performances: #e9ac35; /* marigold */
-  --color-event-stand-up: #344d73; /* indigo */
-  --color-event-exhibitions: #ad4224; /* dark red */
-  --color-event-community-meetups: #4f6a39; /* dark olive */
-  --color-event-college-events: #f29a1f; /* marigold-orange */
-  --color-event-other: #ad4224; /* any new type without its own colour */
 
   /* Hand-drawn map illustration. These are the SUNRISE colours; the sunset
      and night versions are further down ("Map time of day"). */
@@ -172,6 +160,35 @@
       rotate: 1.6deg;
     }
   }
+
+  /* Calendar: event dots on a day gently pulse (design v29 "cpu" 2.2s) */
+  --animate-dot-pulse: dot-pulse 2.2s ease-in-out infinite;
+  @keyframes dot-pulse {
+    50% {
+      scale: 1.35;
+    }
+  }
+}
+
+/*
+  Colours the code picks BY NAME (e.g. "var(--color-event-" + type + ")"),
+  so no Tailwind class mentions them. "static" makes Tailwind always keep
+  them (it normally drops theme colours that no class uses).
+*/
+@theme static {
+  --color-rain-cloud: #cfdbf2; /* light blue rain cloud doodle (Calendar, design v29) */
+
+  /* Event types on the Calendar page (colour dots and filter chips).
+     Mostly theme colours; hackathon blue comes from design v29. */
+  --color-event-concerts: #d95d39; /* vermilion */
+  --color-event-workshops: #66834d; /* olive */
+  --color-event-hackathons: #6f8fc4; /* blue (design v29) */
+  --color-event-performances: #e9ac35; /* marigold */
+  --color-event-stand-up: #344d73; /* indigo */
+  --color-event-exhibitions: #ad4224; /* dark red */
+  --color-event-community-meetups: #4f6a39; /* dark olive */
+  --color-event-college-events: #f29a1f; /* marigold-orange */
+  --color-event-other: #ad4224; /* any new type without its own colour */
 }
 
 /* Base page styles. Inside "@layer base" so that Tailwind classes on an
@@ -212,6 +229,8 @@
   :root {
     --motion-fade: 300ms; /* things fading in once they're ready (e.g. the alert bar) */
     --motion-hover: 150ms; /* colour changes on hover (e.g. the My Local button) */
+    --motion-month: 320ms; /* Calendar: the month slides in when you change month */
+    --motion-panel: 280ms; /* Calendar: the day panel fades up when you pick a day */
   }
 }
 
@@ -302,6 +321,23 @@
       stop-color 1.2s,
       opacity 1.2s;
   }
+}
+
+/* Calendar frame: the paper "stamp" edge, cut with round holes the colour
+   of the page (design v29). The frame's own colour is its background colour. */
+@utility stamp-edge {
+  background-image:
+    radial-gradient(circle, var(--color-cream) 8px, transparent 8.6px),
+    radial-gradient(circle, var(--color-cream) 8px, transparent 8.6px),
+    radial-gradient(circle, var(--color-cream) 8px, transparent 8.6px),
+    radial-gradient(circle, var(--color-cream) 8px, transparent 8.6px);
+  background-size: 24px 24px;
+  background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+  background-position:
+    0 -12px,
+    0 calc(100% + 12px),
+    -12px 0,
+    calc(100% + 12px) 0;
 }
 
 /* Respect people who turn off animations in their phone/computer settings */
