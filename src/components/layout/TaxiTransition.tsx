@@ -14,10 +14,11 @@ import { prefersReducedMotion } from "@/lib/browser-store";
      link inside our site, before Next.js's <Link> does. Also links to the
      page you're already on (e.g. the logo on Home) and "#section" links.
        a. a cream panel with a yellow kaali-peeli taxi drives in until it
-          covers the screen (1.6 s); the board on its roof shows the destination,
+          covers the screen (1.4 s); the board on its roof shows the destination,
        b. the page changes underneath; the taxi waits until the new page is
           really on screen (at most 8 s),
-       c. the taxi drives off to the right (1.6 s) and shows the new page.
+       c. the taxi drives off to the right (1.4 s) and shows the new page.
+     Whole ride: 2.8 s, the page swaps at 1.4 s (design v29).
   2. Browser Back/Forward: the browser changes the page at once (it can't be
      held back), so the new page shows for a moment; then the same full
      ride plays: in from the left, wait for the page, off to the right.
@@ -37,8 +38,8 @@ import { prefersReducedMotion } from "@/lib/browser-store";
   "Reduce motion" setting on: no taxi, the page changes straight away.
 */
 
-const DRIVE_IN = 1600; // ms: from off-screen left to covering the screen (design: half of 3.2 s)
-const DRIVE_OFF = 1600; // ms: from covering the screen to gone on the right
+const DRIVE_IN = 1400; // ms: from off-screen left to covering the screen (design v29: half of 2.8 s)
+const DRIVE_OFF = 1400; // ms: from covering the screen to gone on the right
 const WAIT_MAX = 8000; // ms: the longest the taxi waits for a slow page
 
 // The design's slow-fast-slow curve, split in two: speeding up, then slowing down.
