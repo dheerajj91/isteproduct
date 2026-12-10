@@ -102,6 +102,14 @@ export function prefersReducedMotion() {
   return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 }
 
+/** A motion time from globals.css (e.g. "--motion-fade"), in milliseconds.
+    The browser may give it as "300ms" or as ".3s" (the CSS gets shortened), so both are understood. */
+export function motionMs(el: Element, name: string) {
+  const value = getComputedStyle(el).getPropertyValue(name).trim();
+  const n = parseFloat(value) || 0;
+  return value.endsWith("ms") ? n : value.endsWith("s") ? n * 1000 : n;
+}
+
 /** Today's date as a whole-day number (changes at local midnight). */
 export function dayNumber(d = new Date()) {
   return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5);

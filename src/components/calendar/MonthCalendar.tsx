@@ -3,7 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEvent } from "react";
 import { Doodle, type DoodleName } from "@/components/ui/Doodle";
 import { calendarPage as t } from "@/content/site";
-import { prefersReducedMotion } from "@/lib/browser-store";
+import { motionMs, prefersReducedMotion } from "@/lib/browser-store";
 import { addMonths, dayFrom, daysInMonth, formatDay, isWeekend, partsOf, type LongWeekend } from "@/lib/calendar";
 import type { EventItem, Holiday } from "@/lib/types";
 
@@ -135,7 +135,7 @@ export function MonthCalendar({ year, month, today, selected, onSelect, onMonth,
     const dir = Math.sign(now - shown.current);
     shown.current = now;
     if (!dir || prefersReducedMotion() || !header.current || !grid.current) return;
-    const duration = parseFloat(getComputedStyle(grid.current).getPropertyValue("--motion-month")) || 0;
+    const duration = motionMs(grid.current, "--motion-month");
     const slide = (el: HTMLElement, px: number) =>
       el.animate([{ opacity: 0, transform: `translateX(${dir * px}px)` }, { opacity: 1, transform: "none" }], {
         duration,

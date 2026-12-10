@@ -308,6 +308,7 @@ export const calendarPage = {
     { label: "Late night", from: 21, to: 25 },
   ],
   thisMonth: "This month",
+  groupHeading: (label: string, n: number) => `${label} · ${n}`,
 };
 
 /** Places page (/places) and place detail pages (/places/[slug]). Text from design v16. */

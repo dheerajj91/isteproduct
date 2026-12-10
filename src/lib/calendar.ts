@@ -15,6 +15,15 @@ const MUMBAI_OFFSET_MS = 5.5 * 3600e3; // Mumbai is UTC+5:30 all year (no daylig
 /** Today's date in Mumbai, as a day number. */
 export const mumbaiToday = (now = Date.now()) => Math.floor((now + MUMBAI_OFFSET_MS) / DAY_MS);
 
+/** The current minute in Mumbai (minutes since 1970, Mumbai clock). day * 1440 + hours * 60 + minutes. */
+export const mumbaiMinute = (now = Date.now()) => Math.floor((now + MUMBAI_OFFSET_MS) / 60e3);
+
+/** When an event starts, on the same minute scale as mumbaiMinute(). */
+export function eventMinute(e: EventItem) {
+  const [h, m] = e.time.split(":").map(Number);
+  return dayOf(e.eventDate) * 1440 + h * 60 + m;
+}
+
 /** The day number of a year, month (0 = January) and day of the month. */
 export const dayFrom = (year: number, month: number, date: number) => Math.floor(Date.UTC(year, month, date) / DAY_MS);
 
@@ -27,14 +36,14 @@ export function partsOf(day: number) {
 /** Is it a Saturday or Sunday? */
 export const isWeekend = (day: number) => partsOf(day).weekday % 6 === 0;
 
-/** A day in words, e.g. "Saturday 26 December" or (short) "Sat, 26 Dec". */
-export function formatDay(day: number, style: "long" | "short" | "month" = "long") {
-  const options: Intl.DateTimeFormatOptions =
-    style === "long"
-      ? { weekday: "long", day: "numeric", month: "long" }
-      : style === "short"
-        ? { weekday: "short", day: "numeric", month: "short" }
-        : { month: "long" };
+/** A day in words: "Saturday, 26 December" (long), "Sat, 26 Dec" (short), "Sat 26" (weekday), "December" (month). */
+export function formatDay(day: number, style: "long" | "short" | "weekday" | "month" = "long") {
+  const options: Intl.DateTimeFormatOptions = {
+    long: { weekday: "long", day: "numeric", month: "long" } as const,
+    short: { weekday: "short", day: "numeric", month: "short" } as const,
+    weekday: { weekday: "short", day: "numeric" } as const,
+    month: { month: "long" } as const,
+  }[style];
   return new Date(day * DAY_MS).toLocaleDateString("en-IN", { timeZone: "UTC", ...options });
 }
 
@@ -91,10 +100,11 @@ function subscribe(onChange: () => void) {
   };
 }
 
-/** Today in Mumbai (a day number), kept up to date. null on the server and
-    during hydration, because the page is built ahead of time. */
-export function useMumbaiToday(): number | null {
-  return useSyncExternalStore(subscribe, () => mumbaiToday(), () => null);
+/** The current minute in Mumbai (see mumbaiMinute); today is that divided by 1440.
+    Read again whenever the page redraws, and at least at Mumbai's midnight.
+    null on the server and during hydration, because the page is built ahead of time. */
+export function useMumbaiMinute(): number | null {
+  return useSyncExternalStore(subscribe, () => mumbaiMinute(), () => null);
 }
 
 /* ---------- Long weekends ---------- */
