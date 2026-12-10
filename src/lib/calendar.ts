@@ -96,3 +96,23 @@ function subscribe(onChange: () => void) {
 export function useMumbaiToday(): number | null {
   return useSyncExternalStore(subscribe, () => mumbaiToday(), () => null);
 }
+
+/* ---------- Long weekends ---------- */
+
+/** A run of days off: first day, last day and how many days. */
+export type LongWeekend = { from: number; to: number; days: number };
+
+/** A day off = Saturday, Sunday or a public holiday (city days don't count). */
+const isDayOff = (day: number, holidays: Map<number, Holiday[]>) =>
+  isWeekend(day) || (holidays.get(day) ?? []).some((h) => h.kind === "holiday");
+
+/** The long weekend this day is part of (3 or more days off in a row), or null. Like design v29. */
+export function longWeekendOf(day: number, holidays: Map<number, Holiday[]>): LongWeekend | null {
+  if (!isDayOff(day, holidays)) return null;
+  let from = day;
+  let to = day;
+  while (day - from < 14 && isDayOff(from - 1, holidays)) from--;
+  while (to - day < 14 && isDayOff(to + 1, holidays)) to++;
+  const days = to - from + 1;
+  return days >= 3 ? { from, to, days } : null;
+}

@@ -4,7 +4,7 @@ import { useEffect, useLayoutEffect, useRef, type CSSProperties, type KeyboardEv
 import { Doodle, type DoodleName } from "@/components/ui/Doodle";
 import { calendarPage as t } from "@/content/site";
 import { prefersReducedMotion } from "@/lib/browser-store";
-import { addMonths, dayFrom, daysInMonth, formatDay, isWeekend, partsOf } from "@/lib/calendar";
+import { addMonths, dayFrom, daysInMonth, formatDay, isWeekend, partsOf, type LongWeekend } from "@/lib/calendar";
 import type { EventItem, Holiday } from "@/lib/types";
 
 /*
@@ -67,15 +67,28 @@ type Props = {
   onToday: () => void;
   events: Map<number, EventItem[]>;
   holidays: Map<number, Holiday[]>;
+  /** The long weekend a day is part of (null when Holidays are switched off) */
+  longWeekendOf: (day: number) => LongWeekend | null;
 };
 
-export function MonthCalendar({ year, month, today, selected, onSelect, onMonth, onToday, events, holidays }: Props) {
+/** The gold "days off" bar along the bottom of a day. It's cut into one
+    piece per week row, and the first piece says "N days off". */
+type WeekendBar = { start: boolean; end: boolean; label: string | null };
+
+export function MonthCalendar({ year, month, today, selected, onSelect, onMonth, onToday, events, holidays, longWeekendOf }: Props) {
   const first = dayFrom(year, month, 1);
   const count = daysInMonth(year, month);
   const days = Array.from({ length: count }, (_, i) => first + i);
   const blanks = partsOf(first).weekday; // empty boxes before the 1st (weeks start on Sunday)
   const look = MONTHS[month];
   const monthName = formatDay(first, "month");
+
+  const weekendBar = (day: number, weekend: LongWeekend): WeekendBar => {
+    const { weekday } = partsOf(day);
+    const start = day === weekend.from || weekday === 0 || day === first;
+    const end = day === weekend.to || weekday === 6 || day === first + count - 1;
+    return { start, end, label: start && !end ? t.daysOff(weekend.days) : null };
+  };
 
   // Only one day can be reached with Tab: the chosen day, else today, else the 1st.
   const inMonth = (day: number) => day >= first && day < first + count;
@@ -197,19 +210,24 @@ export function MonthCalendar({ year, month, today, selected, onSelect, onMonth,
           {Array.from({ length: blanks }, (_, i) => (
             <span key={`blank-${i}`} aria-hidden="true" />
           ))}
-          {days.map((day, i) => (
-            <DayCell
-              key={day}
-              day={day}
-              tilt={(blanks + i) % 2 === 0 ? "-rotate-[.5deg]" : "rotate-[.5deg]"}
-              isToday={day === today}
-              isSelected={day === selected}
-              tabbable={day === tabDay}
-              events={events.get(day) ?? []}
-              holidays={holidays.get(day) ?? []}
-              onSelect={onSelect}
-            />
-          ))}
+          {days.map((day, i) => {
+            const weekend = longWeekendOf(day);
+            return (
+              <DayCell
+                key={day}
+                day={day}
+                weekend={weekend}
+                weekendBar={weekend && weekendBar(day, weekend)}
+                tilt={(blanks + i) % 2 === 0 ? "-rotate-[.5deg]" : "rotate-[.5deg]"}
+                isToday={day === today}
+                isSelected={day === selected}
+                tabbable={day === tabDay}
+                events={events.get(day) ?? []}
+                holidays={holidays.get(day) ?? []}
+                onSelect={onSelect}
+              />
+            );
+          })}
         </div>
         <p id="calendar-keys" className="sr-only">{t.keyboardHint}</p>
 
@@ -222,6 +240,8 @@ export function MonthCalendar({ year, month, today, selected, onSelect, onMonth,
 /* ---------- One day ---------- */
 type DayProps = {
   day: number;
+  weekend: LongWeekend | null;
+  weekendBar: WeekendBar | null;
   tilt: string;
   isToday: boolean;
   isSelected: boolean;
@@ -231,7 +251,7 @@ type DayProps = {
   onSelect: (day: number) => void;
 };
 
-function DayCell({ day, tilt, isToday, isSelected, tabbable, events, holidays, onSelect }: DayProps) {
+function DayCell({ day, weekend, weekendBar, tilt, isToday, isSelected, tabbable, events, holidays, onSelect }: DayProps) {
   const { date } = partsOf(day);
   const isHoliday = holidays.some((h) => h.kind === "holiday");
   const isCityDay = holidays.length > 0 && !isHoliday;
@@ -266,6 +286,7 @@ function DayCell({ day, tilt, isToday, isSelected, tabbable, events, holidays, o
 
   const label = [
     formatDay(day),
+    ...(weekend ? [t.longWeekendLabel(weekend.days)] : []),
     ...holidays.map((h) => h.name),
     events.length ? t.eventCount(events.length) : t.noEventsOnDay,
   ].join(", ");
@@ -280,7 +301,7 @@ function DayCell({ day, tilt, isToday, isSelected, tabbable, events, holidays, o
       tabIndex={tabbable ? 0 : -1}
       onClick={() => onSelect(day)}
       style={{ "--heat": `${(Math.min(events.length, 8) / 8) * 34}%` } as CSSProperties}
-      className={`relative flex min-h-[92px] min-w-0 cursor-pointer flex-col items-stretch gap-[3px] rounded-[14px] border-2 p-2 text-left text-ink transition-[translate,rotate,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:rotate-0 hover:shadow-[3px_5px_0_var(--color-ink)] max-[700px]:min-h-[58px] max-[700px]:px-1 max-[700px]:py-1.5 ${tilt} ${background} ${border} ${
+      className={`relative flex min-h-[92px] min-w-0 cursor-pointer flex-col items-stretch gap-[3px] rounded-[14px] border-2 p-2 text-left text-ink transition-[translate,rotate,box-shadow,background-color,border-color] duration-200 hover:-translate-y-1 hover:rotate-0 hover:shadow-[3px_5px_0_var(--color-ink)] max-[700px]:min-h-[58px] max-[700px]:px-1 max-[700px]:py-1.5 ${weekend ? "pb-[26px] hover:z-2 max-[700px]:pb-5" : ""} ${tilt} ${background} ${border} ${
         isSelected ? "shadow-[3px_4px_0_var(--color-ink)] after:absolute after:right-[9px] after:bottom-1 after:text-sm after:content-['✦']" : ""
       }`}
     >
@@ -296,6 +317,22 @@ function DayCell({ day, tilt, isToday, isSelected, tabbable, events, holidays, o
       >
         {date}
       </b>
+
+      {/* Long weekend: a gold bar along the bottom, joined up across the days */}
+      {weekendBar && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute bottom-[5px] h-4 border-y-[1.5px] border-ink bg-gold max-[700px]:bottom-1 max-[700px]:h-[13px] ${
+            weekendBar.start ? "left-1 rounded-l-lg border-l-[1.5px]" : "-left-1.5"
+          } ${weekendBar.end ? "right-1 rounded-r-lg border-r-[1.5px]" : "-right-1.5"}`}
+        >
+          {weekendBar.label && (
+            <em className="absolute top-0 left-2 z-3 text-[10.5px] leading-[13px] font-bold whitespace-nowrap text-ink not-italic max-[700px]:left-1.5 max-[700px]:text-[9.5px] max-[700px]:leading-[10px]">
+              {weekendBar.label}
+            </em>
+          )}
+        </span>
+      )}
 
       {/* How many events, when there's more than one */}
       {events.length > 1 && (

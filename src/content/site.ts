@@ -289,6 +289,7 @@ export const calendarPage = {
   approxNote: "approximate, varies by a few days",
   daysOff: (n: number) => `${n} days off`,
   longWeekend: (n: number) => `Long weekend: ${n} days off`,
+  longWeekendLabel: (n: number) => `long weekend, ${n} days off`,
   longWeekendRange: (from: string, to: string) => `${from} to ${to}`,
   planThis: "Plan this",
 
