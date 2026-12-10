@@ -90,6 +90,9 @@ export type Place = ContentBase & {
   plugs: boolean;
   petFriendly: boolean;
   stepFree: boolean; // step-free access
+  /** A full Google Maps link (https), for "Get directions". null = none yet.
+      It's a LINK, not a street address. Only checked links are shown (see lib/directions.ts). */
+  address: string | null;
 };
 
 /** A "Poll of the day" question with two answers. */

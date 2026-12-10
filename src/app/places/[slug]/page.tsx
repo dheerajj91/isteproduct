@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { SaveButton } from "@/components/mylocal/SaveButton";
 import { StampButton } from "@/components/passport/StampButton";
 import { LateNote, PlaceTags, SampleBadge } from "@/components/places/PlaceTags";
+import { Button } from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
@@ -12,6 +13,7 @@ import { Strap } from "@/components/ui/Strap";
 import { placesPage as t } from "@/content/site";
 import { cardLabelOf } from "@/lib/categories";
 import { getCategories, getNeighbourhood, getPlace, getPlaces } from "@/lib/data";
+import { getDirectionsUrl } from "@/lib/directions";
 
 /*
   PLACE DETAIL PAGE: /places/<slug>, e.g. /places/mill-chimney-coffee
@@ -36,6 +38,7 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
   if (!place) notFound(); // shows the standard "page not found"
 
   const [area, categories] = await Promise.all([getNeighbourhood(place.areaSlug), getCategories("place")]);
+  const directionsUrl = getDirectionsUrl(place); // null = no button
   const facts = [
     [t.detail.category, categories.find((c) => c.slug === place.categorySlug)?.name ?? place.categorySlug],
     [t.detail.area, area?.name ?? place.areaSlug],
@@ -74,6 +77,12 @@ export default async function PlaceDetailPage({ params }: PageProps<"/places/[sl
 
           <PlaceTags place={place} />
           {place.openLateNote && <LateNote note={place.openLateNote} />}
+          {/* Only shown when the place has a checked Google Maps link (see lib/directions.ts) */}
+          {directionsUrl && (
+            <Button href={directionsUrl} variant="outline" size="sm" ariaLabel={t.detail.directionsLabel(place.title)} className="self-start">
+              {t.detail.directions}
+            </Button>
+          )}
           <p className="text-grey">{place.body}</p>
           <StampButton placeId={place.id} placeName={place.title} areaSlug={place.areaSlug} />
         </Card>

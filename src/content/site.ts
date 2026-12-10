@@ -352,6 +352,9 @@ export const placesPage = {
     area: "Neighbourhood",
     price: "Price",
     noise: "Noise",
+    // "Get directions" (opens Google Maps in a new tab). Not in design v29, so it uses our button style.
+    directions: "Get directions ↗",
+    directionsLabel: (name: string) => `Get directions to ${name} (opens in a new tab)`,
   },
 };
 

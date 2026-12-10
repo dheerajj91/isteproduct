@@ -269,6 +269,34 @@ Home (`/`), Places (`/places`), Neighbourhood page (with `{ area }`), and `/plac
 | `plugs` | `boolean` | Yes | Has charging plugs |
 | `petFriendly` | `boolean` | Yes | Pets allowed |
 | `stepFree` | `boolean` | Yes | Step-free (wheelchair) access |
+| `address` | `string` | Yes, can be null (filling it in is optional) | A **full Google Maps link** (https) to the place, e.g. `"https://www.google.com/maps/search/?api=1&query=Irani+Bun+Maska+Club+Colaba+Mumbai"`. `null` = no link yet. See the note below. |
+
+### The `address` field: a link, not a street address
+
+Despite its name, `address` holds a **Google Maps link**, not a street address like
+"Shop 4, Colaba Causeway". It is used by the **"Get directions ↗"** button on the place page
+(`/places/[slug]`), which opens the link in a new tab. Place cards don't use it.
+
+The frontend only shows the button when the link passes a safety check
+(`getDirectionsUrl()` in `src/lib/directions.ts`). The link must:
+
+1. be a complete web address,
+2. start with `https://`, and
+3. point to Google Maps, on one of these:
+   - `google.com/maps` or `www.google.com/maps`
+   - `google.co.in/maps` or `www.google.co.in/maps`
+   - `maps.google.com`
+   - `maps.app.goo.gl` (the short links the Maps app's "Share" button makes)
+   - `goo.gl/maps`
+
+Anything else is **hidden**, not shown as a broken button. That includes empty text, a street
+address, `http://` links, other websites and `javascript:` links. The easiest format to
+generate is Google's official search link:
+`https://www.google.com/maps/search/?api=1&query=PLACE+NAME+AREA+MUMBAI`
+(spaces become `+`, and other special characters are URL-encoded, e.g. `&` → `%26`).
+
+Please still **check links on the server** before saving them, because the browser check only
+decides whether to show the button.
 
 ## `getPlace(slug)`
 
@@ -451,7 +479,7 @@ Neighbourhood page and Place page (`/places/[slug]`).
 | Calendar `/calendar` | `getEvents`, `getHolidays`, `getCategories`, `getNeighbourhoods` |
 | Event page `/events/[slug]` | `getEvents`, `getEvent`, `getNeighbourhood`, `getCategories`, `toggleGoing` |
 | Places `/places` | `getPlaces`, `getNeighbourhoods`, `getCategories`, `searchContent` (via `findMatchingIds`), saved-places functions |
-| Place page `/places/[slug]` | `getPlaces`, `getPlace`, `getNeighbourhood`, `getCategories`, saved-places functions |
+| Place page `/places/[slug]` | `getPlaces`, `getPlace` (incl. `address` for "Get directions"), `getNeighbourhood`, `getCategories`, saved-places functions |
 | News `/news` | `getNews`, `getAlerts`, `getCategories`, `getNeighbourhoods`, `searchContent` (via `findMatchingIds`), `markUpdatesRead` |
 | News story `/news/[slug]` | `getNews`, `getNewsItem`, `getNeighbourhood`, `getCategories` |
 | Neighbourhood `/neighbourhoods/[slug]` | `getNeighbourhoods`, `getNeighbourhood`, `getPlaces`, `getEvents`, `getNews`, `getCategories`, `toggleGoing`, saved-places functions |

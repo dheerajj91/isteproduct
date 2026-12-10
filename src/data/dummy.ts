@@ -321,7 +321,7 @@ export const events: EventItem[] = [
 /* ---------------- Places (16 items, 2 per neighbourhood; from design v16) ----------------
    Each place fills in only what's special about it; place() adds the rest
    (published, no photo yet, no Wi-Fi/plugs/etc. unless set).               */
-type PlaceInput = Pick<Place, "id" | "title" | "slug" | "description" | "areaSlug" | "categorySlug" | "priceRange" | "noise"> &
+type PlaceInput = Pick<Place, "id" | "title" | "slug" | "description" | "areaSlug" | "categorySlug" | "priceRange" | "noise" | "address"> &
   Partial<Pick<Place, "openLateNote" | "wifi" | "plugs" | "petFriendly" | "stepFree" | "publishedAt">>;
 const LATE_STATION = "station within 5 min walk";
 const LATE_ROAD = "main road nearby";
@@ -334,39 +334,55 @@ const place = (p: PlaceInput): Place => ({
 export const places: Place[] = [
   // The first 8 are shown on the homepage and the map tickets (keep their ids: My Local saves them).
   place({ id: "pl1", title: "Irani Bun Maska Club", slug: "irani-bun-maska-club", description: "Bun maska and keema under slow ceiling fans.",
-    areaSlug: "colaba", categorySlug: "restaurants", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_STATION, publishedAt: "2026-12-01" }),
+    areaSlug: "colaba", categorySlug: "restaurants", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_STATION, publishedAt: "2026-12-01",
+    address: "https://www.google.com/maps/search/?api=1&query=Irani+Bun+Maska+Club+Colaba+Mumbai" }),
   place({ id: "pl2", title: "The Inkwell Reading Room", slug: "inkwell-reading-room", description: "Silent shelves and sunlit tables.",
-    areaSlug: "fort-kala-ghoda", categorySlug: "study-spaces", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-01" }),
+    areaSlug: "fort-kala-ghoda", categorySlug: "study-spaces", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-01",
+    address: "https://www.google.com/maps/search/?api=1&query=The+Inkwell+Reading+Room+Fort+Mumbai" }),
   place({ id: "pl3", title: "Alley Pao Bakery", slug: "alley-pao-bakery", description: "Warm pao behind a church wall.",
-    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Under ₹200", noise: "quiet", publishedAt: "2026-12-02" }),
+    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Under ₹200", noise: "quiet", publishedAt: "2026-12-02",
+    address: "https://www.google.com/maps/search/?api=1&query=Alley+Pao+Bakery+Bandra+Mumbai" }),
   place({ id: "pl4", title: "Sand & Kulfi Cart", slug: "sand-and-kulfi-cart", description: "Beach walk, shared kulfi, no reservations.",
-    areaSlug: "juhu", categorySlug: "date-spots", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true, publishedAt: "2026-12-02" }),
+    areaSlug: "juhu", categorySlug: "date-spots", priceRange: "Under ₹200", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true, publishedAt: "2026-12-02",
+    address: "https://www.google.com/maps/search/?api=1&query=Sand+%26+Kulfi+Cart+Juhu+Mumbai" }),
   place({ id: "pl5", title: "Respawn Retro Arcade", slug: "respawn-retro-arcade", description: "Retro cabinets and weekend LAN nights.",
-    areaSlug: "andheri", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "loud", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-03" }),
+    areaSlug: "andheri", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "loud", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-03",
+    address: "https://www.google.com/maps/search/?api=1&query=Respawn+Retro+Arcade+Andheri+Mumbai" }),
   place({ id: "pl6", title: "Marigold Chai Stop", slug: "marigold-chai-stop", description: "5am chai beside the flower market.",
-    areaSlug: "dadar", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy", publishedAt: "2026-12-03" }),
+    areaSlug: "dadar", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy", publishedAt: "2026-12-03",
+    address: "https://www.google.com/maps/search/?api=1&query=Marigold+Chai+Stop+Dadar+Mumbai" }),
   place({ id: "pl7", title: "Mill Chimney Coffee", slug: "mill-chimney-coffee", description: "Filter coffee inside an old mill.",
-    areaSlug: "lower-parel", categorySlug: "cafes", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-04" }),
+    areaSlug: "lower-parel", categorySlug: "cafes", priceRange: "₹200-500", noise: "quiet", wifi: true, plugs: true, stepFree: true, publishedAt: "2026-12-04",
+    address: "https://www.google.com/maps/search/?api=1&query=Mill+Chimney+Coffee+Lower+Parel+Mumbai" }),
   place({ id: "pl8", title: "Paws by the Lake", slug: "paws-by-the-lake", description: "Water bowls, lake breeze, very good boys.",
-    areaSlug: "powai", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true, publishedAt: "2026-12-04" }),
+    areaSlug: "powai", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true, publishedAt: "2026-12-04",
+    address: "https://www.google.com/maps/search/?api=1&query=Paws+by+the+Lake+Powai+Mumbai" }),
 
   // The design's other 8 sample places
   place({ id: "pl9", title: "Cutting Chai Co. No. 9", slug: "cutting-chai-co-no-9", description: "Steel glasses, corner stools, sea air.",
-    areaSlug: "colaba", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy" }),
+    areaSlug: "colaba", categorySlug: "cafes", priceRange: "Under ₹200", noise: "buzzy",
+    address: "https://www.google.com/maps/search/?api=1&query=Cutting+Chai+Co.+No.+9+Colaba+Mumbai" }),
   place({ id: "pl10", title: "Gallery Steps Mural Wall", slug: "gallery-steps-mural-wall", description: "Free murals and a staircase with a view.",
-    areaSlug: "fort-kala-ghoda", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy" }),
+    areaSlug: "fort-kala-ghoda", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy",
+    address: "https://www.google.com/maps/search/?api=1&query=Gallery+Steps+Mural+Wall+Fort+Mumbai" }),
   place({ id: "pl11", title: "Paint & Chai Terrace", slug: "paint-and-chai-terrace", description: "Rooftop chai with street-art views.",
-    areaSlug: "bandra", categorySlug: "cafes", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_ROAD, wifi: true, plugs: true, petFriendly: true }),
+    areaSlug: "bandra", categorySlug: "cafes", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_ROAD, wifi: true, plugs: true, petFriendly: true,
+    address: null }),
   place({ id: "pl12", title: "Bandstand Bench Club", slug: "bandstand-bench-club", description: "Sea-wall sunsets and free buskers.",
-    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true }),
+    areaSlug: "bandra", categorySlug: "hidden-gems", priceRange: "Free", noise: "buzzy", openLateNote: LATE_ROAD, petFriendly: true,
+    address: "https://www.google.com/maps/search/?api=1&query=Bandstand+Bench+Club+Bandra+Mumbai" }),
   place({ id: "pl13", title: "Paws on Sand Cafe", slug: "paws-on-sand-cafe", description: "Water bowls, sea breeze, very good boys.",
-    areaSlug: "juhu", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true }),
+    areaSlug: "juhu", categorySlug: "pet-friendly", priceRange: "₹200-500", noise: "buzzy", wifi: true, plugs: true, petFriendly: true,
+    address: "https://www.google.com/maps/search/?api=1&query=Paws+on+Sand+Cafe+Juhu+Mumbai" }),
   place({ id: "pl14", title: "Versova Thali House", slug: "versova-thali-house", description: "Fishing-village thali, no menu cards.",
-    areaSlug: "andheri", categorySlug: "restaurants", priceRange: "₹200-500", noise: "buzzy" }),
+    areaSlug: "andheri", categorySlug: "restaurants", priceRange: "₹200-500", noise: "buzzy",
+    address: null }),
   place({ id: "pl15", title: "Shivaji Park Study Nook", slug: "shivaji-park-study-nook", description: "Quiet benches and a long park view.",
-    areaSlug: "dadar", categorySlug: "study-spaces", priceRange: "Free", noise: "quiet", stepFree: true }),
+    areaSlug: "dadar", categorySlug: "study-spaces", priceRange: "Free", noise: "quiet", stepFree: true,
+    address: "https://www.google.com/maps/search/?api=1&query=Shivaji+Park+Study+Nook+Dadar+Mumbai" }),
   place({ id: "pl16", title: "Roll & Noodle Board Game Cafe", slug: "roll-and-noodle-board-game-cafe", description: "Board games and noodles till 1am.",
-    areaSlug: "lower-parel", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true }),
+    areaSlug: "lower-parel", categorySlug: "gaming-spaces", priceRange: "₹200-500", noise: "buzzy", openLateNote: LATE_STATION, wifi: true, plugs: true, stepFree: true,
+    address: "https://www.google.com/maps/search/?api=1&query=Roll+%26+Noodle+Board+Game+Cafe+Lower+Parel+Mumbai" }),
 ];
 
 /* ---------------- Polls (one per day, repeating; from design v16) ---------------- */
