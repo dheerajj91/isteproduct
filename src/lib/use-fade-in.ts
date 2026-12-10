@@ -1,7 +1,7 @@
 "use client";
 
 import { useLayoutEffect, useRef, type RefObject } from "react";
-import { prefersReducedMotion } from "@/lib/browser-store";
+import { motionMs, prefersReducedMotion } from "@/lib/browser-store";
 
 /*
   Soft fade-in for cards that newly appear in a list (after a filter, a
@@ -24,7 +24,7 @@ export function useFadeInNew<T extends HTMLElement>(existingRef?: RefObject<T | 
     if (!box) return;
     const items = [...box.children];
     if (seen.current && !prefersReducedMotion()) {
-      const ms = parseFloat(getComputedStyle(box).getPropertyValue("--motion-fade")) || 0;
+      const ms = motionMs(box, "--motion-fade");
       for (const el of items) {
         if (!seen.current.has(el)) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: ms, easing: "ease-out" });
       }
