@@ -222,8 +222,6 @@ export const eventsPage = {
   goingCount: (n: number) => `${n} going`,
   youreGoing: (title: string) => `You're going to ${title}`,
   notGoing: "No longer going",
-  addToCalendar: "Add to calendar",
-  calendarDownloaded: "Calendar file downloaded",
   bookTickets: "Book tickets ↗",
   viewDetails: "View details",
   nextStation: { label: "Agla station: Places →", href: "/places" },

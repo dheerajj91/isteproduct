@@ -80,7 +80,7 @@ export default async function EventDetailPage({ params }: PageProps<"/events/[sl
               <p className="font-bold">{t.detail.noBooking}</p>
             )}
 
-            <EventActions event={event} areaName={areaName} />
+            <EventActions event={event} />
           </Card>
 
           <p className="mx-auto mt-5.5 max-w-3xl text-[13px] text-cream/80">{t.note}</p>

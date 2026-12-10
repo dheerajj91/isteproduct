@@ -32,7 +32,7 @@ export function EventCard({ event, categoryName, areaName, pictureVariant = 0 }:
         <br />
         {event.venue}, {areaName}
       </div>
-      <EventActions event={event} areaName={areaName} />
+      <EventActions event={event} />
       {ticketsUrl ? (
         <a href={ticketsUrl} target="_blank" rel="noopener noreferrer" className="font-bold text-verm-dark">
           {t.bookTickets}
