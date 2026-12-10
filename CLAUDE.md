@@ -11,10 +11,11 @@
 - This Next.js version is newer than usual: check `node_modules/next/dist/docs/` before using an API.
 
 ## Source of truth
-- The design file in `design-reference/` (e.g. `Mumbai_Local_homepage_vNN.html`) is the source of truth
-  for colours, fonts, spacing and layout.
+- The FINAL design file is `design-reference/Mumbai_Local_homepage_v29.html`. It is the source of truth
+  for colours, fonts, spacing and layout, and it replaces v16 (`Mumbai_Local_homepage_v16.html` is kept
+  only for comparison; don't build from it).
 - The PRD (`design-reference/GenZ_Bombay_Mumbai_Local_PRD.pdf`) is used only for content and features.
-- When a new design version (v17, v18 …) is added: compare it with the previous version and tell the
+- When a new design version (v30, v31 …) is added: compare it with the previous version and tell the
   user what changed BEFORE editing anything.
 
 ## Building rules
