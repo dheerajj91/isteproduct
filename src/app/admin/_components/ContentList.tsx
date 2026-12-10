@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink } from "./CmsLink";
 import { useCallback, useEffect, useState } from "react";
 
 import { api, qs, type ApiMeta } from "../_lib/api";
@@ -173,9 +173,9 @@ export function ContentList({ kindKey }: { kindKey: KindKey }) {
                     </div>
                   )}
                   <div style={{ minWidth: 0 }}>
-                    <Link href={`/admin/${kind.key}/${row.id}`} className="adm-row-title">
+                    <CmsLink href={`/admin/${kind.key}/${row.id}`} className="adm-row-title">
                       {titleOf(kind, row)}
-                    </Link>
+                    </CmsLink>
                     <div className="adm-row-meta">
                       {kind.key === "alerts" ? <Badge tone={row.severity as string}>{String(row.severity)}</Badge> : null}
                       {kind.summary(row).filter(Boolean).map((part, i) => (

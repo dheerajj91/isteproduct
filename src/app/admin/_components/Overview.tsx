@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink } from "./CmsLink";
 import { useEffect, useState } from "react";
 
 import { api } from "../_lib/api";
@@ -10,7 +10,7 @@ import { Icon, type IconName } from "./icons";
 import { ButtonLink, EmptyState, PageHeader, StatusBadge } from "./ui";
 
 type Counts = Record<KindKey, Record<Status, number>>;
-type Enquiry = { id: string; name: string; email: string; phone: string; created_at: string };
+type Enquiry = { id: string; name: string; email: string; phone: string | null; subject: string | null; created_at: string };
 type Recent = { kind: KindKey; row: Row };
 
 const KIND_KEYS: KindKey[] = ["places", "events", "stories", "alerts"];
@@ -39,7 +39,7 @@ export function Overview() {
       setCounts(c);
     });
 
-    api<Enquiry[]>("/api/admin/enquiries?limit=6").then((r) =>
+    api<Enquiry[]>("/api/admin/enquiries?status=new&limit=6").then((r) =>
       r.ok ? setEnquiries({ list: r.data, total: r.meta?.total ?? r.data.length }) : setFailed(true),
     );
 
@@ -85,7 +85,7 @@ export function Overview() {
           const c = counts?.[k];
           const total = c ? c.draft + c.published + c.archived : 0;
           return (
-            <Link key={k} href={`/admin/${k}`} className="adm-card adm-stat">
+            <CmsLink key={k} href={`/admin/${k}`} className="adm-card adm-stat">
               <span className="adm-stat-top">
                 {KINDS[k].label}
                 <Icon name={ICONS[k]} size={17} />
@@ -115,7 +115,7 @@ export function Overview() {
                   <span className="adm-skeleton" style={{ height: 6 }} />
                 </>
               )}
-            </Link>
+            </CmsLink>
           );
         })}
       </section>
@@ -124,11 +124,11 @@ export function Overview() {
         <section className="adm-card" aria-labelledby="recent-enquiries">
           <div className="adm-card-head">
             <h2 id="recent-enquiries" className="adm-card-title">
-              Recent enquiries {enquiries ? <span style={{ color: "var(--muted)" }}>· {enquiries.total}</span> : null}
+              New enquiries {enquiries ? <span style={{ color: "var(--muted)" }}>· {enquiries.total}</span> : null}
             </h2>
-            <Link href="/admin/enquiries" className="adm-card-link">
+            <CmsLink href="/admin/enquiries" className="adm-card-link">
               View all
-            </Link>
+            </CmsLink>
           </div>
           {enquiries === null ? (
             <div className="adm-card-pad">
@@ -149,7 +149,7 @@ export function Overview() {
                     <div className="adm-feed-main">
                       <div className="adm-feed-title">{e.name}</div>
                       <div className="adm-feed-sub">
-                        <a href={`mailto:${e.email}`}>{e.email}</a> · {e.phone}
+                        {e.subject ? <>{e.subject} · </> : null}<a href={`mailto:${e.email}`}>{e.email}</a>
                       </div>
                     </div>
                     <span className="adm-feed-time">{timeAgo(e.created_at)}</span>
@@ -178,7 +178,7 @@ export function Overview() {
             <ul className="adm-feed">
               {recent.map(({ kind, row }) => (
                 <li key={`${kind}-${row.id}`}>
-                  <Link href={`/admin/${kind}/${row.id}`} className="adm-feed-item">
+                  <CmsLink href={`/admin/${kind}/${row.id}`} className="adm-feed-item">
                     <Icon name={ICONS[kind]} size={17} />
                     <div className="adm-feed-main">
                       <div className="adm-feed-title">{titleOf(KINDS[kind], row)}</div>
@@ -187,7 +187,7 @@ export function Overview() {
                       </div>
                     </div>
                     <StatusBadge status={row.status} />
-                  </Link>
+                  </CmsLink>
                 </li>
               ))}
             </ul>

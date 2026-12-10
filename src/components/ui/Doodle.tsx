@@ -1,7 +1,7 @@
 /*
   Hand-drawn doodle icons from the design.
 
-  <DoodleDefs /> holds all the drawings once (it lives in the root layout).
+  <DoodleDefs /> holds all the drawings once (it lives in the public root layout, src/app/(public)/layout.tsx).
   <Doodle name="star" /> then shows one of them anywhere on the site.
   Colour: doodles use the current text colour, so change it with a
   Tailwind class, e.g. <Doodle name="star" className="text-olive" />.

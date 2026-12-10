@@ -13,6 +13,7 @@ export type Story = {
   categoryName: string;
   areaName: string;
   readMinutes: number;
+  image: string | null; // photo from the CMS, or null for the drawn scene
 };
 
 /** The gold category pill, e.g. "Community stories". */
@@ -38,7 +39,7 @@ export function StoryLabels({ areaName, categoryName }: { areaName: string; cate
 export function StoryCard({ story, pictureVariant = 0 }: { story: Story; pictureVariant?: number }) {
   return (
     <Link href={`/news/${story.slug}`} className="block">
-      <PicturePlaceholder variant={pictureVariant} className="h-[190px]" />
+      <PicturePlaceholder variant={pictureVariant} className="h-[190px]" src={story.image} alt={story.image ? `Photo: ${story.title}` : ""} sizes="(min-width: 768px) 33vw, 100vw" />
       <StoryLabels areaName={story.areaName} categoryName={story.categoryName} />
       <h3 className="text-[22px]">{story.title}</h3>
       <small className="text-[13px] text-grey">{t.readTime(story.readMinutes)}</small>

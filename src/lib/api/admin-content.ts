@@ -3,6 +3,9 @@ import "server-only";
 import type { NextRequest } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { CACHE_TAGS, type CacheTag, revalidateContent } from "@/lib/cache-tags";
+import { isGoogleMapsUrl } from "@/lib/directions";
+
 import { requireAdmin } from "./admin-auth";
 import {
   dbError,
@@ -44,6 +47,8 @@ type FieldRule =
   | { type: "uuid"; required?: boolean; nullable?: boolean }
   | { type: "timestamp"; required?: boolean; nullable?: boolean }
   | { type: "http_url"; nullable?: boolean }
+  // A Google Maps link for "Get directions" (same rule as the public site, src/lib/directions.ts).
+  | { type: "maps_url"; nullable?: boolean }
   | { type: "int" }
   | { type: "enum"; values: readonly string[]; required?: boolean; nullable?: boolean }
   // true / false, or null when the answer is not known (never turned into false).
@@ -59,7 +64,7 @@ export const NOISE_LEVELS = ["quiet", "buzzy", "loud"] as const;
 export type Resource = {
   /** Singular label used in messages, e.g. "Place". */
   label: string;
-  table: "places" | "events" | "stories" | "alerts" | "categories" | "areas";
+  table: "places" | "events" | "stories" | "alerts" | "categories" | "areas" | "topics";
   /** Columns returned by the admin API (all statuses are visible to the admin). */
   select: string;
   fields: Record<string, FieldRule>;
@@ -79,9 +84,12 @@ export type Resource = {
   hasArea: boolean;
   canCreate: boolean;
   canDelete: boolean;
+  /** Public-site caches to refresh after a change (src/lib/data.ts), so edits show up straight away. */
+  cacheTags: CacheTag[];
 };
 
 const AREA_REF = "area:areas(id, name, slug)";
+const TOPIC_REF = "topic:topics(id, name, slug)";
 
 export const RESOURCES = {
   places: {
@@ -92,8 +100,10 @@ export const RESOURCES = {
       area_id: { type: "uuid", required: true },
       name: { type: "text", required: true, min: 1, max: 160 },
       slug: { type: "slug" },
-      description: { type: "text", nullable: true, max: 5000 },
-      address: { type: "text", nullable: true, max: 300 },
+      description: { type: "text", nullable: true, max: 5000 }, // one-line summary on cards
+      body: { type: "text", nullable: true, max: 10_000 }, // long text on the place page (005)
+      address: { type: "text", nullable: true, max: 300 }, // street address, for people to read
+      google_maps_url: { type: "maps_url", nullable: true }, // "Get directions" link (005)
       // Optional details (002_place_attributes.sql). null = not known.
       price_range: { type: "enum", values: PRICE_RANGES, nullable: true },
       noise_level: { type: "enum", values: NOISE_LEVELS, nullable: true },
@@ -114,6 +124,8 @@ export const RESOURCES = {
     hasArea: true,
     canCreate: true,
     canDelete: true,
+    // Events can show their linked place, so they refresh too.
+    cacheTags: [CACHE_TAGS.places, CACHE_TAGS.events],
   },
   events: {
     label: "Event",
@@ -121,10 +133,15 @@ export const RESOURCES = {
     select: `*, ${AREA_REF}, venue:places(id, name, slug, status), event_categories(category:categories(id, name, slug))`,
     fields: {
       area_id: { type: "uuid", nullable: true },
-      venue_id: { type: "uuid", nullable: true },
+      venue_id: { type: "uuid", nullable: true }, // optional link to a saved place
+      // Free-text venue, address and map link (005). Shown instead of the linked place's when set.
+      venue_name: { type: "text", nullable: true, min: 1, max: 160 },
+      address: { type: "text", nullable: true, max: 300 },
+      google_maps_url: { type: "maps_url", nullable: true },
       title: { type: "text", required: true, min: 1, max: 160 },
       slug: { type: "slug" },
       description: { type: "text", nullable: true, max: 5000 },
+      body: { type: "text", nullable: true, max: 10_000 },
       start_time: { type: "timestamp", required: true },
       end_time: { type: "timestamp", nullable: true },
       ticket_url: { type: "http_url", nullable: true },
@@ -134,20 +151,22 @@ export const RESOURCES = {
     slugFrom: "title",
     imageColumns: ["image_path"],
     tagging: { junction: "event_categories", foreignKey: "event_id", categoryType: "event" },
-    searchColumns: ["title", "description"],
+    searchColumns: ["title", "description", "venue_name"],
     order: { column: "start_time", ascending: false },
     hasStatus: true,
     hasArea: true,
     canCreate: true,
     canDelete: true,
+    cacheTags: [CACHE_TAGS.events],
   },
   stories: {
     label: "Story",
     table: "stories",
     // author_id is filled in by the database (auth.uid()); not editable here.
-    select: `*, ${AREA_REF}`,
+    select: `*, ${AREA_REF}, ${TOPIC_REF}`,
     fields: {
       area_id: { type: "uuid", nullable: true },
+      topic_id: { type: "uuid", nullable: true }, // News filter chip (005)
       title: { type: "text", required: true, min: 1, max: 200 },
       slug: { type: "slug" },
       excerpt: { type: "text", nullable: true, max: 500 },
@@ -163,13 +182,15 @@ export const RESOURCES = {
     hasArea: true,
     canCreate: true,
     canDelete: true,
+    cacheTags: [CACHE_TAGS.stories],
   },
   alerts: {
     label: "Alert",
     table: "alerts",
-    select: `*, ${AREA_REF}`,
+    select: `*, ${AREA_REF}, ${TOPIC_REF}`,
     fields: {
       area_id: { type: "uuid", nullable: true }, // null = city-wide
+      topic_id: { type: "uuid", nullable: true }, // News filter chip (005)
       title: { type: "text", required: true, min: 1, max: 160 },
       message: { type: "text", required: true, min: 1, max: 1000 },
       severity: { type: "enum", values: ["info", "warning", "critical"] },
@@ -183,6 +204,7 @@ export const RESOURCES = {
     hasArea: true,
     canCreate: true,
     canDelete: true,
+    cacheTags: [CACHE_TAGS.alerts],
   },
   categories: {
     label: "Category",
@@ -201,6 +223,27 @@ export const RESOURCES = {
     hasArea: false,
     canCreate: true,
     canDelete: true,
+    cacheTags: [CACHE_TAGS.categories],
+  },
+  // Topics of stories and alerts (005). Not the same as place/event categories.
+  topics: {
+    label: "Topic",
+    table: "topics",
+    select: "*",
+    fields: {
+      name: { type: "text", required: true, min: 1, max: 60 },
+      slug: { type: "slug" },
+      display_order: { type: "int" },
+    },
+    slugFrom: "name",
+    imageColumns: [],
+    searchColumns: ["name"],
+    order: { column: "display_order", ascending: true },
+    hasStatus: false,
+    hasArea: false,
+    canCreate: true,
+    canDelete: true, // the database refuses while a story or alert still uses it (409)
+    cacheTags: [CACHE_TAGS.topics],
   },
   // The eight areas are fixed (seeded), so they can be edited but not
   // created or deleted through the API. Their slugs never change.
@@ -221,6 +264,7 @@ export const RESOURCES = {
     hasArea: false,
     canCreate: false,
     canDelete: false,
+    cacheTags: [CACHE_TAGS.areas],
   },
 } satisfies Record<string, Resource>;
 
@@ -282,6 +326,10 @@ function checkField(name: string, rule: FieldRule, raw: unknown): [unknown] | st
       }
       return `${name} must start with http:// or https://.`;
     }
+    case "maps_url":
+      return typeof raw === "string" && raw.length <= 2048 && isGoogleMapsUrl(raw.trim())
+        ? [raw.trim()]
+        : `${name} must be copied from Google Maps (Share → Copy link), e.g. https://maps.app.goo.gl/… or https://www.google.com/maps/….`;
     case "int":
       return typeof raw === "number" && Number.isInteger(raw) && Math.abs(raw) < 1_000_000
         ? [raw]
@@ -511,6 +559,8 @@ export function collectionHandlers(resource: Resource) {
       createdId = created.id;
     }
 
+    revalidateContent(...resource.cacheTags);
+
     const { data: row, error: readError } = await fetchOne(supabase, resource, createdId);
     if (readError || !row) return dbError(readError ?? {}, `POST ${name} (read back)`);
     return ok(present(resource, row), { status: 201 });
@@ -573,6 +623,8 @@ export function itemHandlers(resource: Resource) {
       if (!updated) return notFound(resource.label); // RLS hid it, or it was just deleted
     }
 
+    revalidateContent(...resource.cacheTags);
+
     for (const col of resource.imageColumns) {
       const oldPath = before[col] as string | null;
       if (col in parsed.values && oldPath && oldPath !== parsed.values[col]) {
@@ -600,6 +652,7 @@ export function itemHandlers(resource: Resource) {
       .maybeSingle<Row>();
     if (error) return dbError(error, `DELETE ${name}`);
     if (!deleted) return notFound(resource.label);
+    revalidateContent(...resource.cacheTags);
 
     for (const col of resource.imageColumns) {
       const path = deleted[col] as string | null;

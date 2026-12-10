@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink, confirmLeave } from "./CmsLink";
 import { usePathname } from "next/navigation";
 import { useState, type ReactNode } from "react";
 
@@ -31,10 +31,10 @@ const NAV: { section: string; items: { href: string; label: string; icon: IconNa
 
 function Brand() {
   return (
-    <Link href="/admin" className="adm-brand">
+    <CmsLink href="/admin" className="adm-brand">
       <span className="adm-brand-name">Mumbai Local</span>
       <span className="adm-brand-sub">Content studio</span>
-    </Link>
+    </CmsLink>
   );
 }
 
@@ -47,6 +47,7 @@ export function AdminShell({ admin, children }: { admin: { name: string; email: 
   const isActive = (href: string) => (href === "/admin" ? pathname === "/admin" : pathname.startsWith(href));
 
   async function signOut() {
+    if (!confirmLeave()) return; // unsaved changes in the editor: ask first
     setSigningOut(true);
     await api("/api/admin/logout", { method: "POST" });
     // Full reload so no admin data stays in memory.
@@ -88,7 +89,7 @@ export function AdminShell({ admin, children }: { admin: { name: string; email: 
               <div key={group.section || "main"}>
                 {group.section ? <p className="adm-nav-label">{group.section}</p> : null}
                 {group.items.map((item) => (
-                  <Link
+                  <CmsLink
                     key={item.href}
                     href={item.href}
                     className="adm-nav-link"
@@ -97,7 +98,7 @@ export function AdminShell({ admin, children }: { admin: { name: string; email: 
                   >
                     <Icon name={item.icon} />
                     {item.label}
-                  </Link>
+                  </CmsLink>
                 ))}
               </div>
             ))}

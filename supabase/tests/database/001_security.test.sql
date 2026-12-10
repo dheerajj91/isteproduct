@@ -16,8 +16,14 @@ insert into auth.users (id, aud, role, email, created_at, updated_at) values
   ('00000000-0000-4000-8000-00000000a001', 'authenticated', 'authenticated', 'admin@test.invalid',    now(), now()),
   ('00000000-0000-4000-8000-00000000b001', 'authenticated', 'authenticated', 'stranger@test.invalid', now(), now());
 
+-- The profiles table holds at most one admin. A local stack usually already has
+-- the real local admin (scripts/create-local-admin.mjs): then the tests act as
+-- that admin instead of adding a second one (which the singleton forbids).
+-- Nothing is changed for that account; everything here is rolled back.
 insert into public.profiles (id, display_name)
-values ('00000000-0000-4000-8000-00000000a001', 'Test Admin');
+select '00000000-0000-4000-8000-00000000a001', 'Test Admin'
+where not exists (select 1 from public.profiles);
+select set_config('test.admin_id', (select id::text from public.profiles limit 1), true);
 
 insert into public.categories (id, name, slug, category_type) values
   ('00000000-0000-4000-8000-0000000c0001', 'Test cafe',    'test-cafe',    'place'),
@@ -96,8 +102,10 @@ select results_eq(
   -- collation so the row comparison against a text[] literal is well-defined.
   $$ select columns.column_name::text collate "default" from information_schema.columns
      where table_schema = 'public' and table_name = 'enquiries' order by ordinal_position $$,
-  array['id','name','email','phone','created_at'],
-  'enquiries has exactly id, name, email, phone, created_at'
+  -- 005_v29_content_fields.sql added the suggestion fields and a status.
+  array['id','name','email','phone','created_at',
+        'enquiry_type','subject','message','links','area_id','event_date','event_time','status','updated_at'],
+  'enquiries has exactly the expected columns (no unexpected personal data)'
 );
 
 select throws_ok(
@@ -185,13 +193,14 @@ set local role anon;
 set local request.jwt.claims to '{"role": "anon"}';
 
 select is((select count(*)::int from public.areas), 8, 'anon: can read all eight areas');
-select results_eq($$ select slug from public.places  $$, array['test-published-place'], 'anon: sees only published places');
-select results_eq($$ select slug from public.events  $$, array['test-published-event'], 'anon: sees only published events');
-select results_eq($$ select slug from public.stories $$, array['test-published-story'], 'anon: sees only published stories');
-select results_eq($$ select title from public.alerts $$, array['Test live alert'],      'anon: sees only published, unexpired alerts');
-select results_eq($$ select place_id from public.place_categories $$,
+-- Only this file's fixtures are compared, so real/demo content in a local database doesn't matter.
+select results_eq($$ select slug from public.places  where slug like 'test-%' $$, array['test-published-place'], 'anon: sees only published places');
+select results_eq($$ select slug from public.events  where slug like 'test-%' $$, array['test-published-event'], 'anon: sees only published events');
+select results_eq($$ select slug from public.stories where slug like 'test-%' $$, array['test-published-story'], 'anon: sees only published stories');
+select results_eq($$ select title from public.alerts where title like 'Test %' $$, array['Test live alert'],      'anon: sees only published, unexpired alerts');
+select results_eq($$ select place_id from public.place_categories where place_id::text like '00000000-0000-4000-8000-0000000d%' $$,
                   array['00000000-0000-4000-8000-0000000d0001'::uuid], 'anon: sees tags of published places only');
-select results_eq($$ select event_id from public.event_categories $$,
+select results_eq($$ select event_id from public.event_categories where event_id::text like '00000000-0000-4000-8000-0000000e%' $$,
                   array['00000000-0000-4000-8000-0000000e0001'::uuid], 'anon: sees tags of published events only');
 
 select throws_ok($$ select * from public.enquiries $$, '42501', null, 'anon: cannot read enquiries');
@@ -220,7 +229,7 @@ set local role authenticated;
 set local request.jwt.claims to '{"sub": "00000000-0000-4000-8000-00000000b001", "role": "authenticated"}';
 
 select ok(not private.is_admin(), 'stranger: is_admin() is false');
-select results_eq($$ select slug from public.places $$, array['test-published-place'], 'stranger: sees only published places');
+select results_eq($$ select slug from public.places where slug like 'test-%' $$, array['test-published-place'], 'stranger: sees only published places');
 select is_empty($$ select * from public.enquiries $$, 'stranger: cannot read enquiries');
 select is_empty($$ select * from public.profiles  $$, 'stranger: cannot read profiles');
 select throws_ok($$ insert into public.places (area_id, name, slug)
@@ -255,13 +264,16 @@ select is((select name from public.areas where slug = 'colaba'), 'Colaba',
 -- D. The authorised client admin
 -- =============================================================================
 set local role authenticated;
-set local request.jwt.claims to '{"sub": "00000000-0000-4000-8000-00000000a001", "role": "authenticated"}';
+select set_config('request.jwt.claims',
+  json_build_object('sub', current_setting('test.admin_id'), 'role', 'authenticated')::text, true);
 
+-- Counts only look at this file's fixtures, so existing local content doesn't matter.
 select ok(private.is_admin(), 'admin: is_admin() is true');
-select is((select count(*)::int from public.places),  3, 'admin: sees places in every status');
-select is((select count(*)::int from public.alerts),  4, 'admin: sees alerts in every status');
-select is((select count(*)::int from public.enquiries), 1, 'admin: can read enquiries');
-select is((select display_name from public.profiles), 'Test Admin', 'admin: can read own profile');
+select is((select count(*)::int from public.places where slug like 'test-%'),  3, 'admin: sees places in every status');
+select is((select count(*)::int from public.alerts where title like 'Test %'), 4, 'admin: sees alerts in every status');
+select is((select count(*)::int from public.enquiries where email like '%@test.invalid'), 1, 'admin: can read enquiries');
+select is((select count(*)::int from public.profiles where id::text = current_setting('test.admin_id')), 1,
+          'admin: can read own profile');
 
 select lives_ok($$ insert into public.places (area_id, name, slug)
                    select id, 'Admin place', 'admin-place' from public.areas where slug = 'bandra' $$,
@@ -282,7 +294,7 @@ select lives_ok($$ update public.events set status = 'archived'  where slug = 'a
 select lives_ok($$ insert into public.stories (title, slug, content) values ('Admin story', 'admin-story', '# Hello') $$,
                 'admin: can create a story');
 select is((select author_id from public.stories where slug = 'admin-story'),
-          '00000000-0000-4000-8000-00000000a001'::uuid, 'admin: story author defaults to the admin');
+          current_setting('test.admin_id')::uuid, 'admin: story author defaults to the admin');
 select is((select published_at from public.stories where slug = 'admin-story'), null, 'admin: draft story has no published_at');
 select lives_ok($$ update public.stories set status = 'published' where slug = 'admin-story' $$, 'admin: can publish a story');
 select isnt((select published_at from public.stories where slug = 'admin-story'), null, 'admin: publishing stamps published_at');

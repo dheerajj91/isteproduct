@@ -216,6 +216,8 @@ export async function removeContentFixtures() {
     await service.from(table).delete().like("slug", `${TEST_PREFIX}%`);
   }
   await service.from("alerts").delete().like("title", `${TEST_PREFIX}%`);
+  // Topics last: stories/alerts that use them are gone by now.
+  await service.from("topics").delete().like("slug", `${TEST_PREFIX}%`);
   await service.from("enquiries").delete().like("email", "%@apitest.example.com");
 }
 

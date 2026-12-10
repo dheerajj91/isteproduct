@@ -107,7 +107,7 @@ export function NewsBrowser({ stories, updates, categories }: Props) {
 
           {big && (
             <Link key={big.slug} href={`/news/${big.slug}`} className="block">
-              <PicturePlaceholder variant={0} className="h-[230px] desk:h-[340px]" />
+              <PicturePlaceholder variant={0} className="h-[230px] desk:h-[340px]" src={big.image} alt={big.image ? `Photo: ${big.title}` : ""} sizes="(min-width: 1024px) 66vw, 100vw" />
               <StoryLabels areaName={big.areaName} categoryName={big.categoryName} />
               <h3 className="mb-1.5 text-[26px] desk:text-[32px]">{big.title}</h3>
               <p className="text-grey">{big.description}</p>

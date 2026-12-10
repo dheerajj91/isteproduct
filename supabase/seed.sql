@@ -3,7 +3,8 @@
 -- -----------------------------------------------------------------------------
 -- Reference data only: the eight approved Mumbai Local areas, in the order and
 -- with the copy used by the prototype map (reference/Mumbai_Local_homepage_v10.html).
--- No places, events, stories or other content are seeded.
+-- Also the v29 place and event categories. No places, events, stories or
+-- other content are seeded.
 --
 -- Safe to re-run: existing areas are matched on slug and updated.
 -- =============================================================================
@@ -21,3 +22,28 @@ on conflict (slug) do update set
   name          = excluded.name,
   description   = excluded.description,
   display_order = excluded.display_order;
+
+-- -----------------------------------------------------------------------------
+-- Categories used by the v29 website (place and event filters).
+-- Display texts (taglines, card labels) live in src/content/categories.ts.
+-- Insert-only: existing categories (matched on slug) are left untouched, so
+-- names an editor has changed in the CMS are never overwritten.
+-- Stories and alerts use topics (005_v29_content_fields.sql), not categories.
+-- -----------------------------------------------------------------------------
+insert into public.categories (name, slug, category_type) values
+  ('Cafes',               'cafes',             'place'),
+  ('Restaurants',         'restaurants',       'place'),
+  ('Study spaces',        'study-spaces',      'place'),
+  ('Date spots',          'date-spots',        'place'),
+  ('Gaming spaces',       'gaming-spaces',     'place'),
+  ('Pet-friendly places', 'pet-friendly',      'place'),
+  ('Hidden gems',         'hidden-gems',       'place'),
+  ('Concerts',            'concerts',          'event'),
+  ('Hackathons',          'hackathons',        'event'),
+  ('College events',      'college-events',    'event'),
+  ('Workshops',           'workshops',         'event'),
+  ('Exhibitions',         'exhibitions',       'event'),
+  ('Stand-up',            'stand-up',          'event'),
+  ('Performances',        'performances',      'event'),
+  ('Community meetups',   'community-meetups', 'event')
+on conflict (slug) do nothing;

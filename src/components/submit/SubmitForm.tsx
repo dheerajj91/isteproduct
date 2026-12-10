@@ -8,7 +8,7 @@ import { submitPage as t } from "@/content/site";
 import { submitListing } from "@/lib/browser-data";
 import { useToday } from "@/lib/browser-store";
 import {
-  checkImages, ELSEWHERE, EMPTY_FORM, FIELD_ORDER, LIMITS, SUBMISSION_TYPES, toSubmission, validate,
+  ELSEWHERE, EMPTY_FORM, FIELD_ORDER, LIMITS, SUBMISSION_TYPES, toSubmission, validate,
   type Errors, type Field, type FormValues,
 } from "@/lib/submit";
 import type { SubmissionType } from "@/lib/types";
@@ -59,46 +59,39 @@ export function SubmitForm({ areas, initialType = null, initialArea = null }: Pr
     area: areas.some((a) => a.slug === initialArea) ? initialArea! : "",
   });
   const [values, setValues] = useState<FormValues>(startValues);
-  const [images, setImages] = useState<File[]>([]);
-  const [imageError, setImageError] = useState<string>();
+  // Problems the server found that the browser checks didn't (shown next to the fields).
+  const [serverErrors, setServerErrors] = useState<Errors>({});
   const [tried, setTried] = useState(false); // after the first "Send", errors update as you type
   const [attempt, setAttempt] = useState(0); // a new error summary on each failed "Send"
   const [sending, setSending] = useState(false);
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<false | "failed" | "rate_limited">(false);
   const [sentBy, setSentBy] = useState<string | null>(null); // name shown in the thank-you box
   const honeypot = useRef<HTMLInputElement>(null);
-  const fileInput = useRef<HTMLInputElement>(null);
   const thanks = useRef<HTMLDivElement>(null);
   const summaryId = useId();
 
-  const errors: Errors = tried ? validate(values, today) : {};
-  if (imageError) errors.images = imageError;
-  const problems = FIELD_ORDER.filter((f) => errors[f] && f !== "images");
+  const errors: Errors = { ...serverErrors, ...(tried ? validate(values, today) : {}) };
+  const problems = FIELD_ORDER.filter((f) => errors[f]);
 
   // Move the cursor to the thank-you box so screen readers read it.
   useEffect(() => {
     if (sentBy !== null) thanks.current?.focus();
   }, [sentBy]);
 
-  const set = (field: keyof FormValues) => (value: string) => setValues((v) => ({ ...v, [field]: value }));
+  const set = (field: keyof FormValues) => (value: string) => {
+    setValues((v) => ({ ...v, [field]: value }));
+    // Typing in a field clears the server's message for it.
+    setServerErrors((prev) => {
+      const next = { ...prev };
+      delete next[field];
+      return next;
+    });
+  };
   const focusField = (f: Field) => document.getElementById(idOf(f))?.focus();
-
-  const chooseImages = (list: FileList | null) => {
-    const result = checkImages(images, [...(list ?? [])]);
-    setImages(result.files);
-    setImageError(result.error);
-    if (fileInput.current) fileInput.current.value = ""; // so the same file can be chosen again
-  };
-  const removeImage = (i: number) => {
-    setImages(images.filter((_, n) => n !== i));
-    setImageError(undefined);
-    fileInput.current?.focus();
-  };
 
   const clearForm = () => {
     setValues({ ...EMPTY_FORM });
-    setImages([]);
-    setImageError(undefined);
+    setServerErrors({});
     setTried(false);
     setFailed(false);
   };
@@ -106,13 +99,7 @@ export function SubmitForm({ areas, initialType = null, initialArea = null }: Pr
   const onSubmit = async (ev: React.FormEvent) => {
     ev.preventDefault();
     if (sending) return;
-    // Spam trap: people never see this field, bots fill it in. Pretend it worked, save nothing.
-    // (Real spam protection, server checks and rate limiting belong to the backend.)
-    if (honeypot.current?.value) {
-      clearForm();
-      setSentBy("");
-      return;
-    }
+    // Spam trap: people never see this field, bots fill it in. The server pretends it worked and saves nothing.
     const found = validate(values, today);
     const first = FIELD_ORDER.find((f) => found[f]);
     if (first) {
@@ -122,10 +109,19 @@ export function SubmitForm({ areas, initialType = null, initialArea = null }: Pr
       return;
     }
     setSending(true);
-    const result = await submitListing(toSubmission(values, images));
+    setFailed(false);
+    const result = await submitListing(toSubmission(values), honeypot.current?.value ?? "");
     setSending(false);
     if (!result.ok) {
-      setFailed(true);
+      if (result.reason === "invalid") {
+        const fields = result.fields as Errors;
+        setServerErrors(fields);
+        setAttempt((a) => a + 1);
+        const firstBad = FIELD_ORDER.find((f) => fields[f]);
+        if (firstBad) focusField(firstBad);
+      } else {
+        setFailed(result.reason);
+      }
       return;
     }
     const name = values.name.trim();
@@ -147,7 +143,6 @@ export function SubmitForm({ areas, initialType = null, initialArea = null }: Pr
         >
           <h2 className="text-[28px]">{t.success.title(sentBy || "")}</h2>
           <p className="mt-1">{t.success.text}</p>
-          <p className="mt-2 text-sm text-grey">{t.success.savedLocally}</p>
           <Button variant="outline" size="sm" className="mt-3" onClick={() => { setSentBy(null); focusField("name"); }}>
             {t.success.another}
           </Button>
@@ -257,34 +252,7 @@ export function SubmitForm({ areas, initialType = null, initialArea = null }: Pr
           </div>
         )}
 
-        <Row field="images" label={t.fields.images} hint={t.fields.imagesHint} error={errors.images}>
-          {(a) => (
-            <input
-              {...a}
-              ref={fileInput}
-              type="file"
-              multiple
-              accept={LIMITS.imageTypes.join(",")}
-              disabled={images.length >= LIMITS.images}
-              onChange={(e) => chooseImages(e.target.files)}
-              className="block w-full text-sm file:mr-3 file:min-h-11 file:cursor-pointer file:rounded-lg file:border-2 file:border-indigo file:bg-transparent file:px-4 file:font-bold file:text-indigo disabled:opacity-60"
-            />
-          )}
-        </Row>
-        {images.length > 0 && (
-          <ul className="-mt-2 grid gap-2">
-            {images.map((f, i) => (
-              <li key={`${f.name}-${i}`} className="flex items-center justify-between gap-2 rounded-lg border border-line bg-cream px-3 py-1.5 text-sm">
-                <span className="min-w-0 truncate">{f.name} · {Math.max(1, Math.round(f.size / 1024))} KB</span>
-                <button type="button" aria-label={t.fields.remove(f.name)} onClick={() => removeImage(i)} className="min-h-11 shrink-0 cursor-pointer px-2 font-bold text-verm-dark underline">
-                  {t.fields.removeShort}
-                </button>
-              </li>
-            ))}
-          </ul>
-        )}
-
-        {failed && <p role="alert" className={errorCls}>{t.errors.failed}</p>}
+        {failed && <p role="alert" className={errorCls}>{failed === "rate_limited" ? t.errors.rateLimited : t.errors.failed}</p>}
 
         <Button type="submit" variant="dark" disabled={sending} className="justify-self-start disabled:opacity-70">
           {sending ? t.sending : t.send}

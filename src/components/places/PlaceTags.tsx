@@ -2,14 +2,15 @@ import { placesPage as t } from "@/content/site";
 import { Icon, type IconName } from "@/components/ui/Icon";
 import type { Place } from "@/lib/types";
 
-/** The little rounded tags from the design: price, open late, Wi-Fi, plugs, noise, pets, step-free. */
+/** The little rounded tags from the design: price, open late, Wi-Fi, plugs, noise, pets, step-free.
+    A detail the editors haven't filled in yet (null) simply has no tag. */
 export function PlaceTags({ place }: { place: Place }) {
   const tags: [IconName, string][] = [
-    ["tag", place.priceRange],
+    ...(place.priceRange ? [["tag", place.priceRange] as [IconName, string]] : []),
     ...(place.openLateNote ? [["moon", t.tags.openLate] as [IconName, string]] : []),
     ...(place.wifi ? [["wifi", t.tags.wifi] as [IconName, string]] : []),
     ...(place.plugs ? [["plug", t.tags.plugs] as [IconName, string]] : []),
-    ["volume", t.tags.noise(place.noise)],
+    ...(place.noise ? [["volume", t.tags.noise(place.noise)] as [IconName, string]] : []),
     ...(place.petFriendly ? [["paw", t.tags.pet] as [IconName, string]] : []),
     ...(place.stepFree ? [["step", t.tags.step] as [IconName, string]] : []),
   ];
@@ -28,13 +29,4 @@ export function PlaceTags({ place }: { place: Place }) {
 /** "Community reported: … Check on the day" note for places open late. */
 export function LateNote({ note }: { note: string }) {
   return <p className="rounded border-l-4 border-gold bg-cream px-2.5 py-1.5 text-[13px]">{t.lateNote(note)}</p>;
-}
-
-/** The dashed "SAMPLE LISTING" badge. */
-export function SampleBadge() {
-  return (
-    <span className="self-start rounded border-[1.5px] border-dashed border-grey px-1.5 py-px text-[11px] font-bold tracking-[.06em] text-grey uppercase">
-      {t.sample}
-    </span>
-  );
 }

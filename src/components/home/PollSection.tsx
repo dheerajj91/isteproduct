@@ -6,7 +6,7 @@ import { home } from "@/content/site";
 import { Card } from "@/components/ui/Card";
 import { Container } from "@/components/ui/Container";
 import { Doodle } from "@/components/ui/Doodle";
-import { getPollCounts, pollForDay, submitPollVote, useMyVote } from "@/lib/browser-data";
+import { pollForDay, submitPollVote, useMyVote } from "@/lib/browser-data";
 import { useToday } from "@/lib/browser-store";
 import type { Poll } from "@/lib/types";
 
@@ -22,45 +22,21 @@ export function TodayPollQuestion({ polls }: { polls: Poll[] }) {
   return <span className={ready ? "" : "invisible"}>{poll.question}</span>;
 }
 
-/** Results: two bars, the winner in vermilion. */
-function Results({ poll, choice, focusOnShow = false }: { poll: Poll; choice: 0 | 1; focusOnShow?: boolean }) {
-  const counts = getPollCounts(poll, choice);
-  const p0 = Math.round((counts[0] / (counts[0] + counts[1])) * 100);
-  const percents = [p0, 100 - p0];
-  const winner = percents[0] >= percents[1] ? 0 : 1;
-
-  // Bars start empty, then grow to their width (like the design).
-  const [grown, setGrown] = useState(false);
-  // Just voted: the vote buttons are gone, so move focus here (screen readers read the result).
+/** After voting: just your answer (V1 has no shared results to show). */
+function YourPick({ poll, choice, focusOnShow = false }: { poll: Poll; choice: 0 | 1; focusOnShow?: boolean }) {
+  // Just voted: the vote buttons are gone, so move focus here (screen readers read it).
   const boxRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (focusOnShow) boxRef.current?.focus();
   }, [focusOnShow]);
-  useEffect(() => {
-    const id = requestAnimationFrame(() => requestAnimationFrame(() => setGrown(true)));
-    return () => cancelAnimationFrame(id);
-  }, []);
 
   return (
     <div ref={boxRef} tabIndex={-1} aria-live="polite" className="outline-none">
-      <p>
-        <b>{home.poll.youPicked} {poll.options[choice]}.</b> {home.poll.sampleResults}
+      <p className="text-[clamp(20px,3vw,26px)]">
+        <b>
+          {home.poll.youPicked} {poll.options[choice]}.
+        </b>
       </p>
-      {([0, 1] as const).map((k) => (
-        <div key={k} className="my-2.5 grid grid-cols-[1fr_48px] items-center gap-3 font-bold min-[481px]:grid-cols-[minmax(90px,150px)_1fr_52px]">
-          <span className="col-span-2 min-[481px]:col-span-1">
-            {poll.options[k]}
-            {k === winner && ` · ${home.poll.leading}`}
-          </span>
-          <div className="h-[34px] overflow-hidden rounded-lg border-2 border-indigo bg-cream">
-            <i
-              className={`block h-full transition-[width] duration-900 ease-out ${k === winner ? "bg-verm-dark" : "bg-olive"}`}
-              style={{ width: grown ? `${percents[k]}%` : 0 }}
-            />
-          </div>
-          <b>{percents[k]}%</b>
-        </div>
-      ))}
       <p className="mt-2 mb-3.5 text-[13px] text-grey">{home.poll.note}</p>
     </div>
   );
@@ -102,7 +78,7 @@ export function PollSection({ polls }: { polls: Poll[] }) {
               ))}
             </div>
           ) : (
-            <Results poll={poll} choice={myVote} focusOnShow={justVoted} />
+            <YourPick poll={poll} choice={myVote} focusOnShow={justVoted} />
           )}
         </Card>
       </Container>

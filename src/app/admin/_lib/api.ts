@@ -14,7 +14,14 @@ export type ApiResult<T> =
   | { ok: true; status: number; data: T; meta?: ApiMeta }
   | { ok: false; status: number; error: ApiError };
 
-type Options = { method?: "GET" | "POST" | "PATCH" | "DELETE"; json?: unknown; form?: FormData };
+type Options = {
+  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  json?: unknown;
+  form?: FormData;
+  /** false = on 401 (session ended) return the error instead of going to the login page,
+      e.g. when saving a form, so the editor's unsaved text is not lost. */
+  redirectOnSignOut?: boolean;
+};
 
 /** Sends the visitor to the login page, remembering where they were. */
 export function goToLogin() {
@@ -23,7 +30,7 @@ export function goToLogin() {
   window.location.assign(`/admin/login?next=${encodeURIComponent(next)}`);
 }
 
-export async function api<T>(path: string, { method = "GET", json, form }: Options = {}): Promise<ApiResult<T>> {
+export async function api<T>(path: string, { method = "GET", json, form, redirectOnSignOut = true }: Options = {}): Promise<ApiResult<T>> {
   const init: RequestInit = { method, headers: {}, cache: "no-store" };
   if (json !== undefined) {
     init.headers = { "Content-Type": "application/json" };
@@ -40,7 +47,7 @@ export async function api<T>(path: string, { method = "GET", json, form }: Optio
   }
 
   // Session expired or signed out in another tab: back to the login page.
-  if (response.status === 401 && !path.startsWith("/api/admin/login")) {
+  if (response.status === 401 && redirectOnSignOut && !path.startsWith("/api/admin/login")) {
     goToLogin();
   }
 

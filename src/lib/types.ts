@@ -64,7 +64,11 @@ export type EventItem = ContentBase & {
   venue: string;
   bookingUrl: string | null;
   expiresAt: string; // after this date the event is hidden
-  goingCount: number; // how many people said "Going" (sample number for now)
+  goingCount: number; // how many people said "Going". 0 = no shared count (V1 keeps "Going" in the browser)
+  /** Street address of the venue, for people to read. null = not given. */
+  address: string | null;
+  /** Google Maps link for "Get directions" (https). null = none. See lib/directions.ts. */
+  googleMapsUrl: string | null;
 };
 
 /** A public holiday or city day, shown on the Calendar page. */
@@ -81,8 +85,8 @@ export type PriceRange = "Free" | "Under ₹200" | "₹200-500" | "₹500+";
 
 export type Place = ContentBase & {
   type: "place";
-  priceRange: PriceRange;
-  noise: "quiet" | "buzzy" | "loud";
+  priceRange: PriceRange | null; // null = not known yet
+  noise: "quiet" | "buzzy" | "loud" | null; // null = not known yet
   /** Open late? null = no. Otherwise a short, community-reported note,
       e.g. "station within 5 min walk". */
   openLateNote: string | null;
@@ -90,9 +94,11 @@ export type Place = ContentBase & {
   plugs: boolean;
   petFriendly: boolean;
   stepFree: boolean; // step-free access
-  /** A full Google Maps link (https), for "Get directions". null = none yet.
-      It's a LINK, not a street address. Only checked links are shown (see lib/directions.ts). */
+  /** Street address, for people to read. null = not given. */
   address: string | null;
+  /** A full Google Maps link (https), for "Get directions". null = none yet.
+      Only checked links are shown (see lib/directions.ts). */
+  googleMapsUrl: string | null;
 };
 
 /** A "Poll of the day" question with two answers. */
@@ -100,8 +106,6 @@ export type Poll = {
   id: string;
   question: string; // "Vada pav or sandwich?"
   options: [string, string];
-  /** Sample starting vote counts, until real votes come from a database. */
-  baseCounts: [number, number];
 };
 
 /** A city alert / update (PRD "Alerts"). */
@@ -122,8 +126,6 @@ export type Alert = {
 /** What someone wants to tell the editors about. */
 export type SubmissionType = "event" | "place" | "news" | "other";
 
-/** A supporting image. Only its details for now: the file itself is uploaded by the backend later. */
-export type SubmissionImage = { name: string; type: string; size: number };
 
 /** One "Submit a listing" form, as sent to submitListing(). Never published automatically. */
 export type Submission = {
@@ -137,5 +139,4 @@ export type Submission = {
   areaSlug: string; // a neighbourhood slug, or "elsewhere"
   eventDate: string | null; // "2026-12-20", only for events
   eventTime: string | null; // "18:30", only for events
-  images: SubmissionImage[];
 };

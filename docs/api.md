@@ -334,19 +334,35 @@ The search covers:
 
 ### `POST /api/enquiries`
 
-Sends a visitor enquiry. No sign-in needed.
+Sends a visitor enquiry or **suggestion** ("Spot something?" form at `/submit`). No sign-in needed.
 
-**Request**: `Content-Type: application/json`, max 4 KB.
+Visitors can only suggest: the suggestion is stored as an enquiry, an editor reviews it in the CMS
+(`/admin/enquiries`) and alone decides whether to create a place, event or story. Nothing is created
+or published automatically.
+
+**Request**: `Content-Type: application/json`, max 16 KB.
 
 ```json
-{ "name": "Asha Rao", "email": "asha@example.com", "phone": "+91 98765 43210", "website": "" }
+{
+  "name": "Asha Rao", "email": "asha@example.com", "phone": "",
+  "type": "event", "subject": "Rooftop jazz", "message": "Every Friday on the terrace.",
+  "links": ["https://example.com/jazz"], "area": "bandra",
+  "event_date": "2026-12-20", "event_time": "19:30",
+  "website": ""
+}
 ```
 
 | Field | Rules |
 | --- | --- |
 | `name` | Required, 1 to 120 characters (trimmed) |
 | `email` | Required, valid email, max 254 characters. Stored in lowercase |
-| `phone` | Required. Digits, spaces, `( ) -`, optional leading `+`. 7 to 20 characters, starting and ending with a digit, e.g. `+91 98765 43210`, `022 2345 6789` |
+| `phone` | Optional (empty = none). Digits, spaces, `( ) -`, optional leading `+`. 7 to 20 characters, starting and ending with a digit, e.g. `+91 98765 43210`, `022 2345 6789` |
+| `type` | Optional: `place`, `event`, `news` or `other` (default) |
+| `subject` | Optional, max 160 characters (the form's "Title") |
+| `message` | Optional, max 2000 characters (the form's "Description") |
+| `links` | Optional list of 0 to 3 `http(s)://` links |
+| `area` | Optional area slug (`400` if unknown), or `elsewhere` / empty for none |
+| `event_date`, `event_time` | Optional, `2026-12-20` and `19:30`. Stored only when `type` is `event` |
 | `website` | **Honeypot**. Render it as a hidden field that people never fill in (e.g. visually hidden, `tabindex="-1"`, `autocomplete="off"`). If it is filled in, the API answers `201` but stores nothing |
 
 **Response `201`**
@@ -361,7 +377,7 @@ Sends a visitor enquiry. No sign-in needed.
 | --- | --- |
 | `400 validation_failed` | Field errors. Show `error.details.fields.<field>` next to each input |
 | `400 invalid_request` | Body is not a JSON object |
-| `413` | Body over 4 KB |
+| `413` | Body over 16 KB |
 | `415` | Not sent as JSON |
 | `429 rate_limited` | More than **5 submissions per 15 minutes** from one client (see [Rate limiting](#rate-limiting)). Show "please try again later" |
 
@@ -373,7 +389,7 @@ Nothing about stored enquiries is ever returned. `GET /api/enquiries` is `405`. 
 const res = await fetch("/api/enquiries", {
   method: "POST",
   headers: { "Content-Type": "application/json" },
-  body: JSON.stringify({ name, email, phone, website }),
+  body: JSON.stringify({ name, email, phone, type, subject, message, links, area, event_date, event_time, website }),
 });
 const json = await res.json();
 if (!res.ok) {

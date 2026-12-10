@@ -2,10 +2,10 @@
 /*
   DATA-ACCESS LAYER, browser half.
   ---------------------------------
-  Things a visitor DOES (save a place, vote in a poll) are kept in this
-  browser for now. When the database exists, only the insides of these
-  functions change (e.g. submitPollVote() sends the vote to the server);
-  the components that call them stay the same.
+  Things a visitor DOES. Saved places, "Going", the passport and poll votes
+  are kept in this browser only (V1 has no visitor accounts). Suggestions
+  are sent to the server (submitListing). If shared counts are added later,
+  only the insides of these functions change.
 
   Reading content (events, places, news...) stays in src/lib/data.ts.
 */
@@ -14,30 +14,55 @@ import { createLocalStore, dayNumber, useStore } from "@/lib/browser-store";
 import { dayKey, type Passport } from "@/lib/passport";
 import type { Poll, Submission } from "@/lib/types";
 
-/* ================= Submit a listing (PRD 5.4) ================= */
+/* ================= Suggest a place / event / story (PRD 5.4) ================= */
 
-type StoredSubmission = Submission & { id: string; sentAt: string; status: "pending-review" };
-const submissionsStore = createLocalStore<StoredSubmission[]>("submissions", [], (raw) =>
-  Array.isArray(raw) ? (raw as StoredSubmission[]) : [],
-);
+/** Form field names, as the enquiry API calls them -> as the form calls them. */
+const API_FIELDS: Record<string, keyof Submission> = {
+  name: "name", email: "email", phone: "phone", type: "type", subject: "title", message: "description",
+  links: "links", area: "areaSlug", event_date: "eventDate", event_time: "eventTime",
+};
+
+export type SubmitResult =
+  | { ok: true }
+  | { ok: false; reason: "invalid"; fields: Partial<Record<keyof Submission, string>> }
+  | { ok: false; reason: "rate_limited" | "failed" };
 
 /**
- * Send a "Submit a listing" form to the editors.
- * FOR NOW: keeps it in this browser (the last 20) and says it worked.
- * LATER (backend teammate): replace the inside with a real request, e.g.
- *   const res = await fetch("/api/submissions", { method: "POST", body: formData });
- * The server must check everything again, rate-limit, store the images,
- * and put the submission in the editors' review queue. Nothing is ever
- * published automatically.
+ * Send a suggestion to the editors (POST /api/enquiries). It is stored as an
+ * enquiry for review in the CMS; nothing is ever published automatically.
+ * The server checks everything again and limits how often one person can send.
  */
-export async function submitListing(data: Submission): Promise<{ ok: true; id: string } | { ok: false }> {
+export async function submitListing(data: Submission, honeypot = ""): Promise<SubmitResult> {
   try {
-    const id = `sub-${Date.now()}`;
-    const saved: StoredSubmission = { ...data, id, sentAt: new Date().toISOString(), status: "pending-review" };
-    submissionsStore.set([...submissionsStore.get(), saved].slice(-20));
-    return { ok: true, id };
+    const res = await fetch("/api/enquiries", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.name,
+        email: data.email,
+        phone: data.phone,
+        type: data.type,
+        subject: data.title,
+        message: data.description,
+        links: data.links,
+        area: data.areaSlug,
+        event_date: data.eventDate,
+        event_time: data.eventTime,
+        website: honeypot, // spam trap: always empty for people
+      }),
+    });
+    if (res.ok) return { ok: true };
+    if (res.status === 429) return { ok: false, reason: "rate_limited" };
+    const json = await res.json().catch(() => null);
+    const serverFields: Record<string, string> = json?.error?.details?.fields ?? {};
+    const fields: Partial<Record<keyof Submission, string>> = {};
+    for (const [apiName, message] of Object.entries(serverFields)) {
+      const field = API_FIELDS[apiName];
+      if (field) fields[field] = message;
+    }
+    return Object.keys(fields).length > 0 ? { ok: false, reason: "invalid", fields } : { ok: false, reason: "failed" };
   } catch {
-    return { ok: false };
+    return { ok: false, reason: "failed" }; // offline, or the server could not be reached
   }
 }
 
@@ -179,22 +204,13 @@ export function useMyVote(poll: Poll | null, day: number | null): 0 | 1 | null {
 }
 
 /**
- * Record a vote (one per browser per day) and return the vote counts.
- * For now: the sample counts plus your own vote. Later: POST to the server
- * and return the real counts.
+ * Remember this browser's vote (one per day). V1 has no shared vote count,
+ * so nothing is sent anywhere and no results are shown: only "You picked X".
  */
-export async function submitPollVote(poll: Poll, choice: 0 | 1): Promise<[number, number]> {
+export function submitPollVote(poll: Poll, choice: 0 | 1) {
   const day = dayNumber();
   const existing = voteStore.get();
   if (!(existing && existing.day === day && existing.pollId === poll.id)) {
     voteStore.set({ day, pollId: poll.id, choice });
   }
-  return getPollCounts(poll, choice);
-}
-
-/** Vote counts to show in the results (sample numbers + your vote). */
-export function getPollCounts(poll: Poll, myChoice: 0 | 1): [number, number] {
-  const counts: [number, number] = [...poll.baseCounts];
-  counts[myChoice] += 1;
-  return counts;
 }

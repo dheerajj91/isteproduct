@@ -8,8 +8,10 @@ Mumbai Local uses Supabase: PostgreSQL, Auth and Storage.
 | [`supabase/migrations/002_place_attributes.sql`](../supabase/migrations/002_place_attributes.sql) | Optional place details: price range, noise level, open-late note, Wi-Fi, plugs, pet-friendly, step-free |
 | [`supabase/migrations/003_rate_limits.sql`](../supabase/migrations/003_rate_limits.sql) | `rate_limits` table and `rate_limit_hit()`: shared rate-limit counters. Service role only |
 | [`supabase/migrations/004_atomic_tagged_writes.sql`](../supabase/migrations/004_atomic_tagged_writes.sql) | `admin_save_tagged_item()`: saves a place/event and its categories in one transaction. Runs as the caller, so RLS applies |
-| [`supabase/seed.sql`](../supabase/seed.sql) | The eight approved areas only. No other content is seeded |
+| [`supabase/migrations/005_v29_content_fields.sql`](../supabase/migrations/005_v29_content_fields.sql) | Fields the v29 website needs: `topics` table (News topics for stories and alerts), place/event `google_maps_url` and `body`, event `venue_name`/`address`, story/alert `topic_id`, and suggestion fields + review `status` on enquiries (phone becomes optional). Additive only |
+| [`supabase/seed.sql`](../supabase/seed.sql) | The eight approved areas and the v29 place/event categories (insert-if-missing). No other content is seeded |
 | [`supabase/tests/database/001_security.test.sql`](../supabase/tests/database/001_security.test.sql) | pgTAP tests for the schema, permissions and storage. Run with `supabase test db` |
+| [`supabase/tests/database/003_v29_content_fields.test.sql`](../supabase/tests/database/003_v29_content_fields.test.sql) | pgTAP tests for migration 005: topics RLS, link checks, enquiry status-only updates. Rolled back |
 | [`supabase/tests/database/002_atomic_writes_rate_limits.test.sql`](../supabase/tests/database/002_atomic_writes_rate_limits.test.sql) | pgTAP tests for migrations 003 and 004. Rolled back; does not depend on existing data |
 
 ## Who can do what
@@ -22,7 +24,8 @@ There are only two kinds of user:
 | Places, events, stories | Read **published** only | Create, edit, publish, archive, delete |
 | Alerts | Read published and unexpired | Same as above |
 | Place / event categories | Read for published items | Tag and untag |
-| Enquiries | **None**. Visitors submit through the server API | Read |
+| Topics | Read | Full (cannot delete one still in use) |
+| Enquiries | **None**. Visitors submit through the server API | Read; change **status only** |
 | Images (`media` bucket) | View by public URL. Cannot list, upload or delete | Upload, replace, list, delete |
 | Profiles | None | Read own, rename self |
 
@@ -71,7 +74,7 @@ enquiries   standalone: name, email, phone, created_at
 | Disable public sign-up | `auth.enable_signup: false` (already set) | Authentication → Sign In / Providers → turn off **Allow new users to sign up** |
 | Service role key | Server-only env var, never `NEXT_PUBLIC_` | Same |
 | Minimum password length | `auth.minimum_password_length` (6 locally) | Authentication → Providers → Email → **at least 12** |
-| Migrations | `npx supabase migration up` | `supabase db push` (001 to 004) before deploying the matching code |
+| Migrations | `npx supabase migration up` | `supabase db push` (001 to 005) before deploying the matching code |
 | `TRUSTED_PROXY` app env var | unset | `vercel` on Vercel; see [api.md, Rate limiting](api.md#rate-limiting) |
 
 ### Creating the client admin (hosted, done once by you)

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { brand, footer, submitLink } from "@/content/site";
 import { Button } from "@/components/ui/Button";
 import { Container } from "@/components/ui/Container";
@@ -15,9 +16,9 @@ export function Footer() {
 
         <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-3.5">
           <Button href={submitLink.href}>{submitLink.label}</Button>
-          <a href={footer.contact.href} className="text-sm font-bold underline underline-offset-4">
+          <Link href={footer.contact.href} className="text-sm font-bold underline underline-offset-4">
             {footer.contact.label}
-          </a>
+          </Link>
           <BackToTopButton />
         </div>
 

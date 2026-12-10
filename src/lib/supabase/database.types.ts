@@ -2,7 +2,7 @@
 export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[]
 
 export type Database = {
-
+  
   "graphql_public": {
           Tables: {
             [_ in never]: never
@@ -25,14 +25,14 @@ export type Database = {
           Tables: {
             "alerts": {
                   Row: {
-                    "area_id": string | null,"created_at": string,"expires_at": string | null,"id": string,"message": string,"severity": Database["public"]['Enums']["alert_severity"],"status": Database["public"]['Enums']["content_status"],"title": string,"updated_at": string
+                    "area_id": string | null,"created_at": string,"expires_at": string | null,"id": string,"message": string,"severity": Database["public"]['Enums']["alert_severity"],"status": Database["public"]['Enums']["content_status"],"title": string,"topic_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"message": string,"severity"?: Database["public"]['Enums']["alert_severity"],"status"?: Database["public"]['Enums']["content_status"],"title": string,"updated_at"?: string
+                    "area_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"message": string,"severity"?: Database["public"]['Enums']["alert_severity"],"status"?: Database["public"]['Enums']["content_status"],"title": string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "area_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"message"?: string,"severity"?: Database["public"]['Enums']["alert_severity"],"status"?: Database["public"]['Enums']["content_status"],"title"?: string,"updated_at"?: string
+                    "area_id"?: string | null,"created_at"?: string,"expires_at"?: string | null,"id"?: string,"message"?: string,"severity"?: Database["public"]['Enums']["alert_severity"],"status"?: Database["public"]['Enums']["content_status"],"title"?: string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -40,6 +40,12 @@ export type Database = {
       columns: ["area_id"]
 isOneToOne: false
       referencedRelation: "areas"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "alerts_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
       referencedColumns: ["id"]
     }
                   ]
@@ -55,7 +61,7 @@ isOneToOne: false
                     "created_at"?: string,"description"?: string | null,"display_order"?: number,"id"?: string,"image_path"?: string | null,"name"?: string,"slug"?: string,"updated_at"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"categories": {
                   Row: {
@@ -69,21 +75,27 @@ isOneToOne: false
                     "category_type"?: Database["public"]['Enums']["category_type"],"created_at"?: string,"id"?: string,"name"?: string,"slug"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"enquiries": {
                   Row: {
-                    "created_at": string,"email": string,"id": string,"name": string,"phone": string
+                    "area_id": string | null,"created_at": string,"email": string,"enquiry_type": Database["public"]['Enums']["enquiry_type"],"event_date": string | null,"event_time": string | null,"id": string,"links": (string)[],"message": string | null,"name": string,"phone": string | null,"status": Database["public"]['Enums']["enquiry_status"],"subject": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "created_at"?: string,"email": string,"id"?: string,"name": string,"phone": string
+                    "area_id"?: string | null,"created_at"?: string,"email": string,"enquiry_type"?: Database["public"]['Enums']["enquiry_type"],"event_date"?: string | null,"event_time"?: string | null,"id"?: string,"links"?: (string)[],"message"?: string | null,"name": string,"phone"?: string | null,"status"?: Database["public"]['Enums']["enquiry_status"],"subject"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "created_at"?: string,"email"?: string,"id"?: string,"name"?: string,"phone"?: string
+                    "area_id"?: string | null,"created_at"?: string,"email"?: string,"enquiry_type"?: Database["public"]['Enums']["enquiry_type"],"event_date"?: string | null,"event_time"?: string | null,"id"?: string,"links"?: (string)[],"message"?: string | null,"name"?: string,"phone"?: string | null,"status"?: Database["public"]['Enums']["enquiry_status"],"subject"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
-
+                    {
+      foreignKeyName: "enquiries_area_id_fkey"
+      columns: ["area_id"]
+isOneToOne: false
+      referencedRelation: "areas"
+      referencedColumns: ["id"]
+    }
                   ]
                 },"event_categories": {
                   Row: {
@@ -113,14 +125,14 @@ isOneToOne: false
                   ]
                 },"events": {
                   Row: {
-                    "area_id": string | null,"created_at": string,"description": string | null,"end_time": string | null,"id": string,"image_path": string | null,"slug": string,"start_time": string,"status": Database["public"]['Enums']["content_status"],"ticket_url": string | null,"title": string,"updated_at": string,"venue_id": string | null
+                    "address": string | null,"area_id": string | null,"body": string | null,"created_at": string,"description": string | null,"end_time": string | null,"google_maps_url": string | null,"id": string,"image_path": string | null,"slug": string,"start_time": string,"status": Database["public"]['Enums']["content_status"],"ticket_url": string | null,"title": string,"updated_at": string,"venue_id": string | null,"venue_name": string | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_id"?: string | null,"created_at"?: string,"description"?: string | null,"end_time"?: string | null,"id"?: string,"image_path"?: string | null,"slug": string,"start_time": string,"status"?: Database["public"]['Enums']["content_status"],"ticket_url"?: string | null,"title": string,"updated_at"?: string,"venue_id"?: string | null
+                    "address"?: string | null,"area_id"?: string | null,"body"?: string | null,"created_at"?: string,"description"?: string | null,"end_time"?: string | null,"google_maps_url"?: string | null,"id"?: string,"image_path"?: string | null,"slug": string,"start_time": string,"status"?: Database["public"]['Enums']["content_status"],"ticket_url"?: string | null,"title": string,"updated_at"?: string,"venue_id"?: string | null,"venue_name"?: string | null
                   }
                   Update: {
-                    "area_id"?: string | null,"created_at"?: string,"description"?: string | null,"end_time"?: string | null,"id"?: string,"image_path"?: string | null,"slug"?: string,"start_time"?: string,"status"?: Database["public"]['Enums']["content_status"],"ticket_url"?: string | null,"title"?: string,"updated_at"?: string,"venue_id"?: string | null
+                    "address"?: string | null,"area_id"?: string | null,"body"?: string | null,"created_at"?: string,"description"?: string | null,"end_time"?: string | null,"google_maps_url"?: string | null,"id"?: string,"image_path"?: string | null,"slug"?: string,"start_time"?: string,"status"?: Database["public"]['Enums']["content_status"],"ticket_url"?: string | null,"title"?: string,"updated_at"?: string,"venue_id"?: string | null,"venue_name"?: string | null
                   }
                   Relationships: [
                     {
@@ -165,14 +177,14 @@ isOneToOne: false
                   ]
                 },"places": {
                   Row: {
-                    "address": string | null,"area_id": string,"created_at": string,"description": string | null,"id": string,"image_path": string | null,"name": string,"noise_level": Database["public"]['Enums']["place_noise_level"] | null,"open_late_note": string | null,"pet_friendly": boolean | null,"plugs": boolean | null,"price_range": Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status": Database["public"]['Enums']["content_status"],"step_free": boolean | null,"updated_at": string,"wifi": boolean | null
+                    "address": string | null,"area_id": string,"body": string | null,"created_at": string,"description": string | null,"google_maps_url": string | null,"id": string,"image_path": string | null,"name": string,"noise_level": Database["public"]['Enums']["place_noise_level"] | null,"open_late_note": string | null,"pet_friendly": boolean | null,"plugs": boolean | null,"price_range": Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status": Database["public"]['Enums']["content_status"],"step_free": boolean | null,"updated_at": string,"wifi": boolean | null
                   }
                   ComputedFields: never
                   Insert: {
-                    "address"?: string | null,"area_id": string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name": string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
+                    "address"?: string | null,"area_id": string,"body"?: string | null,"created_at"?: string,"description"?: string | null,"google_maps_url"?: string | null,"id"?: string,"image_path"?: string | null,"name": string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
                   }
                   Update: {
-                    "address"?: string | null,"area_id"?: string,"created_at"?: string,"description"?: string | null,"id"?: string,"image_path"?: string | null,"name"?: string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
+                    "address"?: string | null,"area_id"?: string,"body"?: string | null,"created_at"?: string,"description"?: string | null,"google_maps_url"?: string | null,"id"?: string,"image_path"?: string | null,"name"?: string,"noise_level"?: Database["public"]['Enums']["place_noise_level"] | null,"open_late_note"?: string | null,"pet_friendly"?: boolean | null,"plugs"?: boolean | null,"price_range"?: Database["public"]['Enums']["place_price_range"] | null,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"step_free"?: boolean | null,"updated_at"?: string,"wifi"?: boolean | null
                   }
                   Relationships: [
                     {
@@ -195,7 +207,7 @@ isOneToOne: false
                     "created_at"?: string,"display_name"?: string,"id"?: string,"singleton"?: boolean,"updated_at"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"rate_limits": {
                   Row: {
@@ -209,18 +221,18 @@ isOneToOne: false
                     "hits"?: number,"key"?: string,"reset_at"?: string
                   }
                   Relationships: [
-
+                    
                   ]
                 },"stories": {
                   Row: {
-                    "area_id": string | null,"author_id": string | null,"content": string,"cover_image_path": string | null,"created_at": string,"excerpt": string | null,"id": string,"published_at": string | null,"slug": string,"status": Database["public"]['Enums']["content_status"],"title": string,"updated_at": string
+                    "area_id": string | null,"author_id": string | null,"content": string,"cover_image_path": string | null,"created_at": string,"excerpt": string | null,"id": string,"published_at": string | null,"slug": string,"status": Database["public"]['Enums']["content_status"],"title": string,"topic_id": string | null,"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "area_id"?: string | null,"author_id"?: string | null,"content"?: string,"cover_image_path"?: string | null,"created_at"?: string,"excerpt"?: string | null,"id"?: string,"published_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"title": string,"updated_at"?: string
+                    "area_id"?: string | null,"author_id"?: string | null,"content"?: string,"cover_image_path"?: string | null,"created_at"?: string,"excerpt"?: string | null,"id"?: string,"published_at"?: string | null,"slug": string,"status"?: Database["public"]['Enums']["content_status"],"title": string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Update: {
-                    "area_id"?: string | null,"author_id"?: string | null,"content"?: string,"cover_image_path"?: string | null,"created_at"?: string,"excerpt"?: string | null,"id"?: string,"published_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"title"?: string,"updated_at"?: string
+                    "area_id"?: string | null,"author_id"?: string | null,"content"?: string,"cover_image_path"?: string | null,"created_at"?: string,"excerpt"?: string | null,"id"?: string,"published_at"?: string | null,"slug"?: string,"status"?: Database["public"]['Enums']["content_status"],"title"?: string,"topic_id"?: string | null,"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -235,7 +247,27 @@ isOneToOne: false
 isOneToOne: false
       referencedRelation: "profiles"
       referencedColumns: ["id"]
+    },{
+      foreignKeyName: "stories_topic_id_fkey"
+      columns: ["topic_id"]
+isOneToOne: false
+      referencedRelation: "topics"
+      referencedColumns: ["id"]
     }
+                  ]
+                },"topics": {
+                  Row: {
+                    "created_at": string,"display_order": number,"id": string,"name": string,"slug": string,"updated_at": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"display_order"?: number,"id"?: string,"name": string,"slug": string,"updated_at"?: string
+                  }
+                  Update: {
+                    "created_at"?: string,"display_order"?: number,"id"?: string,"name"?: string,"slug"?: string,"updated_at"?: string
+                  }
+                  Relationships: [
+                    
                   ]
                 }
           }
@@ -253,7 +285,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "alert_severity": "info"|"warning"|"critical","category_type": "place"|"event","content_status": "draft"|"published"|"archived","place_noise_level": "quiet"|"buzzy"|"loud","place_price_range": "Free"|"Under â‚¹200"|"â‚¹200-500"|"â‚¹500+"
+            "alert_severity": "info"|"warning"|"critical","category_type": "place"|"event","content_status": "draft"|"published"|"archived","enquiry_status": "new"|"in_review"|"closed","enquiry_type": "place"|"event"|"news"|"other","place_noise_level": "quiet"|"buzzy"|"loud","place_price_range": "Free"|"Under ₹200"|"₹200-500"|"₹500+"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -369,11 +401,11 @@ export type CompositeTypes<
 export const Constants = {
   "graphql_public": {
           Enums: {
-
+            
           }
         },"public": {
           Enums: {
-            "alert_severity": ["info", "warning", "critical"],"category_type": ["place", "event"],"content_status": ["draft", "published", "archived"],"place_noise_level": ["quiet", "buzzy", "loud"],"place_price_range": ["Free", "Under â‚¹200", "â‚¹200-500", "â‚¹500+"]
+            "alert_severity": ["info", "warning", "critical"],"category_type": ["place", "event"],"content_status": ["draft", "published", "archived"],"enquiry_status": ["new", "in_review", "closed"],"enquiry_type": ["place", "event", "news", "other"],"place_noise_level": ["quiet", "buzzy", "loud"],"place_price_range": ["Free", "Under ₹200", "₹200-500", "₹500+"]
           }
         }
 } as const

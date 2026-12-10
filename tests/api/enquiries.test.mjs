@@ -28,7 +28,7 @@ test("a valid enquiry is stored and only an acknowledgement is returned", async 
 
 test("missing or malformed fields are rejected with per-field messages", async () => {
   const cases = [
-    [{}, ["name", "email", "phone"]],
+    [{}, ["name", "email"]], // phone is optional (005_v29_content_fields.sql)
     [{ name: "   ", email: "a@b.co", phone: "+91 98765 43210" }, ["name"]],
     [{ ...valid(), email: "not-an-email" }, ["email"]],
     [{ ...valid(), email: "a b@c.de" }, ["email"]],
@@ -36,6 +36,15 @@ test("missing or malformed fields are rejected with per-field messages", async (
     [{ ...valid(), phone: "12" }, ["phone"]],
     [{ ...valid(), name: "x".repeat(121) }, ["name"]],
     [{ ...valid(), name: 42 }, ["name"]],
+    [{ ...valid(), type: "listing" }, ["type"]],
+    [{ ...valid(), links: ["https://a.example", "https://b.example", "https://c.example", "https://d.example"] }, ["links"]],
+    [{ ...valid(), links: ["javascript:alert(1)"] }, ["links"]],
+    [{ ...valid(), links: "https://a.example" }, ["links"]],
+    [{ ...valid(), area: "Not A Slug" }, ["area"]],
+    [{ ...valid(), area: "atlantis" }, ["area"]],
+    [{ ...valid(), type: "event", event_date: "20/12/2026" }, ["event_date"]],
+    [{ ...valid(), type: "event", event_time: "6pm" }, ["event_time"]],
+    [{ ...valid(), message: "x".repeat(2001) }, ["message"]],
   ];
   for (const [body, fields] of cases) {
     await resetRateLimits(); // 8 submissions in one test: keep under the limit of 5
@@ -54,8 +63,44 @@ test("non-JSON, invalid JSON and oversized bodies are rejected", async () => {
   });
   assert.equal(badJson.status, 400);
   assert.equal((await new Browser().post("/api/enquiries", [valid()])).status, 400);
-  const huge = await new Browser().post("/api/enquiries", { ...valid(), name: "x".repeat(10_000) });
+  const huge = await new Browser().post("/api/enquiries", { ...valid(), name: "x".repeat(20_000) });
   assert.equal(huge.status, 413);
+});
+
+test("a suggestion is stored as an enquiry for the editors, and creates no content", async () => {
+  const body = {
+    ...valid(),
+    phone: "",
+    type: "event",
+    subject: "Rooftop jazz",
+    message: "Every Friday on the terrace.",
+    links: ["https://example.com/jazz"],
+    area: "bandra",
+    event_date: "2030-01-10",
+    event_time: "19:30",
+  };
+  const before = await service.from("events").select("id", { count: "exact", head: true });
+  const res = await new Browser().post("/api/enquiries", body);
+  assert.equal(res.status, 201);
+
+  const { data } = await service
+    .from("enquiries")
+    .select("phone, enquiry_type, subject, message, links, event_date, event_time, status, area:areas(slug)")
+    .eq("email", body.email);
+  assert.deepEqual(data, [{
+    phone: null, enquiry_type: "event", subject: "Rooftop jazz", message: "Every Friday on the terrace.",
+    links: ["https://example.com/jazz"], event_date: "2030-01-10", event_time: "19:30:00", status: "new",
+    area: { slug: "bandra" },
+  }]);
+  const after = await service.from("events").select("id", { count: "exact", head: true });
+  assert.equal(after.count, before.count, "no event was created");
+});
+
+test("\"somewhere else\" stores no area; event details are dropped for non-events", async () => {
+  const body = { ...valid(), type: "place", area: "elsewhere", event_date: "2030-01-10", event_time: "19:30" };
+  assert.equal((await new Browser().post("/api/enquiries", body)).status, 201);
+  const { data } = await service.from("enquiries").select("area_id, event_date, event_time").eq("email", body.email);
+  assert.deepEqual(data, [{ area_id: null, event_date: null, event_time: null }]);
 });
 
 test("the honeypot field silently drops bot submissions", async () => {

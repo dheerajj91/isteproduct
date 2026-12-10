@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test:db": "supabase test db",
     "test:api": "node --env-file=.env.local --test --test-concurrency=1 \"tests/api/*.test.mjs\"",
-    "admin:create-local": "node --env-file=.env.local scripts/create-local-admin.mjs"
+    "admin:create-local": "node --env-file=.env.local scripts/create-local-admin.mjs",
+    "demo:load": "node --env-file=.env.local scripts/load-demo-content.mjs",
+    "demo:remove": "node --env-file=.env.local scripts/load-demo-content.mjs --remove"
   },
   "dependencies": {
     "@supabase/ssr": "^0.12.7",

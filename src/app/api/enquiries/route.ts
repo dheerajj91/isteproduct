@@ -7,7 +7,12 @@ import { createServiceRoleClient } from "@/lib/supabase/service-role";
 const MAX_PER_WINDOW = 5;
 const WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 
-// POST /api/enquiries   body: { name, email, phone }
+// POST /api/enquiries
+//   body: { name, email, phone?, type?, subject?, message?, links?, area?, event_date?, event_time? }
+//
+// Used by the "Spot something?" form (/submit). A visitor can only SUGGEST a
+// place, event or story: it is stored as an enquiry for the editors, and
+// never creates or publishes any content.
 //
 // Visitors cannot write to the database themselves (no grant, RLS). This
 // handler validates the input, applies a per-client rate limit (shared by all
@@ -26,7 +31,8 @@ export const POST = handle("POST /api/enquiries", async (request: Request) => {
     );
   }
 
-  const body = await readJsonBody(request, 4 * 1024);
+  // 16 KB: room for a 2000-character message and 3 long links.
+  const body = await readJsonBody(request, 16 * 1024);
   if (body instanceof Response) return body;
 
   // Honeypot: a hidden "website" field real visitors leave empty. Bots that
@@ -39,7 +45,22 @@ export const POST = handle("POST /api/enquiries", async (request: Request) => {
   if (!value) return fail(400, "validation_failed", "Please correct the highlighted fields.", { fields: errors });
 
   const supabase = createServiceRoleClient();
-  const { error } = await supabase.from("enquiries").insert(value);
+
+  // The form sends a neighbourhood slug; store its id.
+  const { area_slug, ...fields } = value;
+  let area_id: string | null = null;
+  if (area_slug) {
+    const area = await supabase.from("areas").select("id").eq("slug", area_slug).maybeSingle();
+    if (area.error) return dbError(area.error, "POST /api/enquiries");
+    if (!area.data) {
+      return fail(400, "validation_failed", "Please correct the highlighted fields.", {
+        fields: { area: "Unknown neighbourhood." },
+      });
+    }
+    area_id = area.data.id;
+  }
+
+  const { error } = await supabase.from("enquiries").insert({ ...fields, area_id });
   if (error) return dbError(error, "POST /api/enquiries");
 
   return ok({ received: true }, { status: 201 });

@@ -18,7 +18,7 @@ export const brand = {
 };
 
 /** Main navigation, matching design v29 (Calendar added). Order here = order on screen.
-    ("Submit a listing" is the separate button below: submitLink.) */
+    ("Suggest a place" is the separate button below: submitLink.) */
 export const navLinks: NavLink[] = [
   { label: "Home", href: "/", icon: "star" },
   { label: "Events", href: "/events", icon: "taxi" },
@@ -27,15 +27,7 @@ export const navLinks: NavLink[] = [
   { label: "News", href: "/news", icon: "tiffin" },
 ];
 
-/** Links hidden for now because they're not in design v16.
-    Their pages still exist (/explore, /map). To show one again,
-    move its line up into navLinks above. */
-export const hiddenNavLinks: NavLink[] = [
-  { label: "Explore", href: "/explore", icon: "arrow" },
-  { label: "Interactive Map", href: "/map", icon: "map" },
-];
-
-export const submitLink = { label: "Submit a listing", href: "/submit" };
+export const submitLink = { label: "Suggest a place", href: "/submit" };
 
 /** The yellow taxi that drives across the screen between pages. */
 export const taxi = {
@@ -100,9 +92,8 @@ export const home = {
     kicker: "POLL OF THE DAY",
     prefix: "Poll of the day: ",
     youPicked: "You picked",
-    sampleResults: "Sample results:",
-    leading: "leading",
-    note: "Sample results: made-up baseline numbers plus your own vote, until a server is connected. One vote a day. New question tomorrow.",
+    // Shown under your answer. V1 has no shared results, so none are shown.
+    note: "Your vote is saved on this device. One vote a day. New question tomorrow.",
   },
   fresh: { title: "Fresh from the city", link: "Read all stories →" },
 };
@@ -188,7 +179,6 @@ export const neighbourhoodPage = {
   tellUs: "Spotted one? Tell us.", // links to /submit with this area chosen
   noEvents: "Nothing coming up here right now. Check back soon.",
   noNews: "No stories from here yet.",
-  sampleNote: "All listings are fictional samples.",
 };
 
 /** The search box on the Events, Places and News pages (PRD R9; not in the design). */
@@ -218,7 +208,6 @@ export const eventsPage = {
   },
   count: (n: number) => `${n} event${n === 1 ? "" : "s"} found`,
   empty: "Koi show nahi mila, bhai. Try All.",
-  note: "All events are fictional samples.",
   going: "Going",
   goingCount: (n: number) => `${n} going`,
   youreGoing: (title: string) => `You're going to ${title}`,
@@ -231,8 +220,12 @@ export const eventsPage = {
     date: "Date",
     time: "Time",
     venue: "Venue",
+    address: "Address",
     area: "Area",
     noBooking: "No booking needed. Just turn up.",
+    // "Get directions" (opens Google Maps in a new tab), same as on place pages.
+    directions: "Get directions ↗",
+    directionsLabel: (name: string) => `Get directions to ${name} (opens in a new tab)`,
   },
 };
 
@@ -250,7 +243,7 @@ export const calendarPage = {
   noHolidays: "No more holidays listed",
   noHolidaysHint: "Check back soon",
   noEvents: "No upcoming events",
-  noEventsHint: "Submit one from Places",
+  noEventsHint: "Suggest one from Places",
   /** "today", "tomorrow", "in 12 days" */
   inDays: (n: number) => (n === 0 ? "today" : n === 1 ? "tomorrow" : `in ${n} days`),
 
@@ -299,7 +292,7 @@ export const calendarPage = {
   noEventsOnDay: "no events",
   more: (n: number) => `+${n} more`,
   nothingOn: "Nothing on yet, bhai.",
-  submitOne: "Submit one",
+  submitOne: "Suggest one",
   /** Groups used when a day has more than 4 events. Hours: from (inclusive) to (exclusive). */
   timesOfDay: [
     { label: "Morning", from: 0, to: 12 },
@@ -333,23 +326,23 @@ export const placesPage = {
   empty: "Kuch nahi mila, bhai. Try fewer filters.",
   reset: "Retake: reset filters",
   more: "Poori picture: show all places",
-  sample: "Sample listing",
   tags: {
     openLate: "Open late", wifi: "Wi-Fi", plugs: "Plugs", pet: "Pet-friendly", step: "Step-free",
     noise: (n: string) => `Noise: ${n}`,
   },
   lateNote: (note: string) => `Community reported: ${note}. Check on the day, conditions change.`,
-  footnote: "All places are fictional samples. Late-night notes are community reported, not a safety guarantee.",
+  footnote: "Late-night notes are community reported, not a safety guarantee.",
   spot: {
     title: "Spot something?",
-    text: "Know a place the city should? Send it in. Our editors review every submission before it is published.",
-    button: "Submit a listing",
+    text: "Know a place the city should? Suggest it. Our editors review every suggestion and decide what to feature.",
+    button: "Suggest a place",
   },
   nextStation: { label: "Agla station: News →", href: "/news" },
   detail: {
     back: "← All places",
     category: "Category",
     area: "Neighbourhood",
+    address: "Address",
     price: "Price",
     noise: "Noise",
     // "Get directions" (opens Google Maps in a new tab). Not in design v29, so it uses our button style.
@@ -395,17 +388,10 @@ export const newsPage = {
 
 export const footer = {
   dropOff: "Dadar pe utarna hai.",
-  contact: { label: "Contact", href: "mailto:hello@mumbailocal.example" },
+  // No public email address yet: "Contact" opens the suggestion/enquiry form.
+  contact: { label: "Contact", href: "/submit" },
   backToTop: "Back to top",
   lastTrain: "Last train at 12:47 am. Miss it and it's an auto, bhai.",
-};
-
-/** Text for the pages we haven't built yet. */
-export const placeholderPages = {
-  backLink: "← Back to the map",
-  comingSoon: "This page is coming soon.",
-  explore: { title: "Explore", text: "One feed for news, events, places and hidden gems." },
-  map: { title: "Interactive Map", text: "Pick a neighbourhood, then a category, then a listing." },
 };
 
 /** "Page not found" (any address that doesn't exist). */
@@ -415,13 +401,14 @@ export const notFoundPage = {
   back: "← Back to the map",
 };
 
-/** Submit a listing (/submit, PRD 5.4). Look from the design's "Spot something?" form. */
+/** Suggest a place, event or story (/submit, PRD 5.4). Look from the design's "Spot something?" form.
+    Visitors only suggest; editors review every suggestion and decide what to feature. */
 export const submitPage = {
   backToMap: "← Back to the map",
   title: "Spot something?",
-  intro: "Know a place, event or story the city should hear about? Send it in. Our editors review every submission before it is published.",
+  intro: "Know a place, event or story the city should hear about? Tell us. Our editors review every suggestion and decide what to feature.",
   privacy:
-    "We only use your contact details to ask about this submission. Nothing goes live until an editor approves it.",
+    "We only use your contact details to ask about this suggestion. Our editors decide what is featured on Mumbai Local.",
   honeypot: "Leave this empty",
   required: "(required)",
   optional: "(optional)",
@@ -435,17 +422,12 @@ export const submitPage = {
     description: "Description",
     descriptionHint: "What is it, why should people go, when is it open?",
     links: "Relevant links",
-    linksHint: "Website, Instagram, tickets… one per line, up to 3.",
+    linksHint: "Website, Instagram, photos, tickets… one per line, up to 3.",
     area: "Neighbourhood",
     areaChoose: "Choose a neighbourhood",
     areaElsewhere: "Somewhere else in Mumbai",
     eventDate: "Event date",
     eventTime: "Start time",
-    images: "Images or references",
-    imagesHint: "Up to 3 images: JPG, PNG or WebP, max 5 MB each.",
-    imagesButton: "Choose images",
-    remove: (file: string) => `Remove ${file}`,
-    removeShort: "Remove",
   },
   types: { event: "Event", place: "Place", news: "News or story", other: "Other" },
   counter: (n: number, max: number) => `${n}/${max}`,
@@ -468,15 +450,12 @@ export const submitPage = {
     eventDate: "Choose the event date.",
     eventDatePast: "The event date can’t be in the past.",
     eventTime: "Choose the start time.",
-    imagesMany: "You can add up to 3 images.",
-    imageType: (file: string) => `${file} isn’t a JPG, PNG or WebP image.`,
-    imageSize: (file: string) => `${file} is bigger than 5 MB.`,
     failed: "Sorry, that didn’t send. Please try again.",
+    rateLimited: "You’ve sent a few already. Please try again in about 15 minutes.",
   },
   success: {
     title: (name: string) => `Thanks, ${name}!`,
-    text: "Our editorial team will review your submission before anything is published. We may contact you if we have questions.",
-    savedLocally: "For now it is saved in this browser until the server is connected.",
+    text: "Our editors will look at your suggestion and decide whether to feature it. We may contact you if we have questions.",
     another: "Send another",
   },
 };

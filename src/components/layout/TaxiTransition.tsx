@@ -62,6 +62,10 @@ function stationFor(pathname: string) {
   return taxi.stations[first] ?? taxi.otherStation;
 }
 
+/** CMS pages (/admin…). The taxi is not loaded there (the CMS has its own root layout);
+    this check is a safety net, e.g. for a link from the website into the CMS. */
+const isCms = (path: string) => path === "/admin" || path.startsWith("/admin/");
+
 export function TaxiTransition() {
   const router = useRouter();
   const wrap = useRef<HTMLDivElement>(null);
@@ -197,7 +201,7 @@ export function TaxiTransition() {
 
     // 2 + 3. The page already changed (Back/Forward, or anything else): the same full ride.
     function afterPageChanged() {
-      if (prefersReducedMotion()) return;
+      if (prefersReducedMotion() || isCms(location.pathname)) return;
       if (phase === "off") {
         ticket++; // cancel a click that was waiting for this taxi: the browser's page wins
         return; // the taxi driving off already reveals the new page
@@ -215,6 +219,8 @@ export function TaxiTransition() {
       if (a.hasAttribute("data-no-taxi")) return; // e.g. "Skip to main content": the browser jumps and moves focus itself
       const url = new URL(a.href, location.href);
       if (url.origin !== location.origin) return; // other websites, mailto: ...
+      // A link into the CMS (/admin) is a different app: let the browser load it normally.
+      if (isCms(location.pathname) || isCms(url.pathname)) return;
       e.preventDefault();
       ride(url);
     };

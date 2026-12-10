@@ -12,6 +12,7 @@ export type StoryCard = {
   description: string;
   areaName: string;
   categoryName: string;
+  image: string | null; // photo from the CMS, or null for the drawn scene
 };
 
 const Labels = ({ story }: { story: StoryCard }) => <StoryLabels areaName={story.areaName} categoryName={story.categoryName} />;
@@ -27,7 +28,7 @@ export function FreshFromCity({ stories }: { stories: StoryCard[] }) {
         <div className="grid gap-7 md:grid-cols-[2fr_1fr]">
           {/* Each story opens its own page (/news/[slug]) */}
           <Link href={`/news/${big.slug}`} className="block">
-            <PicturePlaceholder variant={0} className="h-[230px] md:h-[340px]" />
+            <PicturePlaceholder variant={0} className="h-[230px] md:h-[340px]" src={big.image} alt={big.image ? `Photo: ${big.title}` : ""} sizes="(min-width: 768px) 66vw, 100vw" />
             <Labels story={big} />
             <h3 className="mb-1.5 text-[26px] md:text-[32px]">{big.title}</h3>
             <p className="text-grey">{big.description}</p>
@@ -35,7 +36,7 @@ export function FreshFromCity({ stories }: { stories: StoryCard[] }) {
           <div className="grid content-start gap-6">
             {small.slice(0, 2).map((story, i) => (
               <Link key={story.slug} href={`/news/${story.slug}`} className="block">
-                <PicturePlaceholder variant={i + 1} className="h-[150px]" />
+                <PicturePlaceholder variant={i + 1} className="h-[150px]" src={story.image} alt={story.image ? `Photo: ${story.title}` : ""} sizes="(min-width: 768px) 33vw, 100vw" />
                 <Labels story={story} />
                 <h3 className="text-xl">{story.title}</h3>
               </Link>

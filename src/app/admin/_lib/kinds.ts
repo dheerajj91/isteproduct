@@ -27,10 +27,12 @@ export type Field =
   | { name: string; label: string; type: "text"; max: number; required?: boolean; placeholder?: string; help?: string }
   | { name: string; label: string; type: "textarea"; max: number; rows: number; required?: boolean; help?: string }
   | { name: string; label: string; type: "markdown"; max: number }
-  | { name: string; label: string; type: "url"; placeholder?: string }
+  | { name: string; label: string; type: "url"; placeholder?: string; help?: string }
   | { name: string; label: string; type: "datetime"; required?: boolean; help?: string }
   | { name: string; label: string; type: "area"; required?: boolean; emptyLabel?: string; help?: string }
   | { name: string; label: string; type: "venue" }
+  // A News topic (stories, alerts). Topics are managed under Categories.
+  | { name: string; label: string; type: "topic"; help?: string }
   // emptyLabel adds a first choice that saves null (e.g. "Not known").
   | { name: string; label: string; type: "select"; options: { value: string; label: string }[]; emptyLabel?: string; help?: string }
   // Yes / No / Not known: saves true, false or null. Not known never becomes No.
@@ -54,6 +56,8 @@ export type Kind = {
   side: Field[];
   /** Short facts shown under the title in lists. */
   summary: (row: Row) => (string | null | undefined)[];
+  /** Where the item's page lives on the public website (stories are under /news). None = no page. */
+  publicPath?: "/places" | "/events" | "/news";
 };
 
 const areaName = (row: Row) => row.area?.name;
@@ -62,6 +66,7 @@ const categoryNames = (row: Row) => row.categories?.map((c) => c.name).join(", "
 export const KINDS: Record<KindKey, Kind> = {
   places: {
     key: "places",
+    publicPath: "/places",
     label: "Places",
     singular: "Place",
     titleField: "name",
@@ -72,7 +77,29 @@ export const KINDS: Record<KindKey, Kind> = {
       { name: "name", label: "Name", type: "title", max: 160 },
       { name: "slug", label: "URL slug", type: "slug" },
       { name: "address", label: "Address", type: "text", max: 300, placeholder: "e.g. 14 Hill Road, Bandra West" },
-      { name: "description", label: "Description", type: "textarea", max: 5000, rows: 8 },
+      {
+        name: "google_maps_url",
+        label: "Google Maps link",
+        type: "url",
+        placeholder: "https://maps.app.goo.gl/…",
+        help: "In Google Maps: find the place, tap Share, copy the link. Used for the “Get directions” button. No link = no button.",
+      },
+      {
+        name: "description",
+        label: "Short description",
+        type: "textarea",
+        max: 5000,
+        rows: 3,
+        help: "One or two sentences, shown on cards and in search.",
+      },
+      {
+        name: "body",
+        label: "Full description",
+        type: "textarea",
+        max: 10_000,
+        rows: 8,
+        help: "Optional. Shown on the place page. Empty = the short description is used.",
+      },
       // Optional details used by the website's filters. Leave "Not known" when unsure.
       {
         name: "price_range",
@@ -119,6 +146,7 @@ export const KINDS: Record<KindKey, Kind> = {
   },
   events: {
     key: "events",
+    publicPath: "/events",
     label: "Events",
     singular: "Event",
     titleField: "title",
@@ -128,7 +156,38 @@ export const KINDS: Record<KindKey, Kind> = {
     main: [
       { name: "title", label: "Title", type: "title", max: 160 },
       { name: "slug", label: "URL slug", type: "slug" },
-      { name: "description", label: "Description", type: "textarea", max: 5000, rows: 8 },
+      {
+        name: "description",
+        label: "Short description",
+        type: "textarea",
+        max: 5000,
+        rows: 3,
+        help: "One or two sentences, shown on cards and in search.",
+      },
+      {
+        name: "body",
+        label: "Full description",
+        type: "textarea",
+        max: 10_000,
+        rows: 8,
+        help: "Optional. Shown on the event page. Empty = the short description is used.",
+      },
+      {
+        name: "venue_name",
+        label: "Venue name",
+        type: "text",
+        max: 160,
+        placeholder: "e.g. NCPA Experimental Theatre",
+        help: "Shown on the event card. If empty, the linked venue (right) is used.",
+      },
+      { name: "address", label: "Venue address", type: "text", max: 300, placeholder: "e.g. NCPA Marg, Nariman Point" },
+      {
+        name: "google_maps_url",
+        label: "Google Maps link",
+        type: "url",
+        placeholder: "https://maps.app.goo.gl/…",
+        help: "In Google Maps: find the place, tap Share, copy the link. Used for the “Get directions” button. If empty, the linked venue's link is used.",
+      },
       { name: "ticket_url", label: "Ticket link", type: "url", placeholder: "https://…" },
     ],
     side: [
@@ -143,6 +202,7 @@ export const KINDS: Record<KindKey, Kind> = {
   },
   stories: {
     key: "stories",
+    publicPath: "/news",
     label: "Stories",
     singular: "Story",
     titleField: "title",
@@ -164,6 +224,7 @@ export const KINDS: Record<KindKey, Kind> = {
     ],
     side: [
       { name: "area_id", label: "Area", type: "area", emptyLabel: "Not about one area" },
+      { name: "topic_id", label: "Topic", type: "topic", help: "The News page filter this story appears under." },
       { name: "cover_image_path", label: "Cover image", type: "image", folder: "stories" },
     ],
     summary: (row) => [
@@ -193,6 +254,7 @@ export const KINDS: Record<KindKey, Kind> = {
         ],
       },
       { name: "area_id", label: "Area", type: "area", emptyLabel: "City-wide" },
+      { name: "topic_id", label: "Topic", type: "topic", help: "The News page filter this alert appears under." },
       {
         name: "expires_at",
         label: "Expires (IST)",

@@ -1,0 +1,88 @@
+/*
+  Public holidays and city days for the Calendar page (from design v29).
+  This is reference content, not sample data: edit it here once a year.
+  kind "holiday" = public holiday (★), "city" = a big day in the city (✿).
+  days = how many days it lasts (most are 1; e.g. Kala Ghoda Arts Festival is 9).
+  dateNote: "moon" = moon-based date, may shift by a day;
+            "approx" = approximate, varies by a few days; null = fixed.
+  Read it through getHolidays() in src/lib/data.ts, never directly.
+*/
+import type { Holiday } from "@/lib/types";
+
+export const holidays: Holiday[] = [
+  // Public holidays
+  { date: "2026-01-26", name: "Republic Day", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-02-15", name: "Maha Shivratri", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-02-19", name: "Shivaji Maharaj Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-03-03", name: "Holi (Dhulivandan)", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-03-19", name: "Gudi Padwa", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-03-21", name: "Eid-ul-Fitr", kind: "holiday", days: 1, dateNote: "moon" },
+  { date: "2026-03-26", name: "Ram Navami", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-03-31", name: "Mahavir Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-04-03", name: "Good Friday", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-04-14", name: "Ambedkar Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-05-01", name: "Maharashtra Day", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-05-01", name: "Buddha Purnima", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-05-28", name: "Bakri Id", kind: "holiday", days: 1, dateNote: "moon" },
+  { date: "2026-06-26", name: "Muharram", kind: "holiday", days: 1, dateNote: "moon" },
+  { date: "2026-08-15", name: "Independence Day", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-08-15", name: "Parsi New Year", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-08-26", name: "Eid-e-Milad", kind: "holiday", days: 1, dateNote: "moon" },
+  { date: "2026-09-14", name: "Ganesh Chaturthi", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-10-02", name: "Gandhi Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-10-20", name: "Dussehra", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-11-08", name: "Diwali (Laxmi Pujan)", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-11-10", name: "Diwali Padwa (Balipratipada)", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-11-11", name: "Bhaubeej (state offices)", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-11-24", name: "Guru Nanak Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2026-12-25", name: "Christmas", kind: "holiday", days: 1, dateNote: null },
+  { date: "2027-01-26", name: "Republic Day", kind: "holiday", days: 1, dateNote: null },
+  { date: "2027-02-19", name: "Shivaji Maharaj Jayanti", kind: "holiday", days: 1, dateNote: null },
+  { date: "2027-03-06", name: "Maha Shivratri", kind: "holiday", days: 1, dateNote: null },
+  { date: "2027-03-10", name: "Eid-ul-Fitr", kind: "holiday", days: 1, dateNote: "moon" },
+  { date: "2027-03-23", name: "Holi (Dhulivandan)", kind: "holiday", days: 1, dateNote: null },
+  { date: "2027-03-26", name: "Good Friday", kind: "holiday", days: 1, dateNote: null },
+
+  // City days
+  { date: "2026-01-01", name: "New Year's Day, Marine Drive", kind: "city", days: 1, dateNote: null },
+  { date: "2026-01-14", name: "Makar Sankranti, patang time", kind: "city", days: 1, dateNote: null },
+  { date: "2026-01-18", name: "Tata Mumbai Marathon", kind: "city", days: 1, dateNote: null },
+  { date: "2026-01-22", name: "Maghi Ganesh Jayanti, Siddhivinayak", kind: "city", days: 1, dateNote: null },
+  { date: "2026-01-31", name: "Kala Ghoda Arts Festival", kind: "city", days: 9, dateNote: null },
+  { date: "2026-02-19", name: "Ramzan begins, Mohammed Ali Road nights", kind: "city", days: 1, dateNote: "moon" },
+  { date: "2026-03-02", name: "Holika Dahan", kind: "city", days: 1, dateNote: null },
+  { date: "2026-03-19", name: "Gudi Padwa Shobha Yatra, Girgaon", kind: "city", days: 1, dateNote: null },
+  { date: "2026-04-02", name: "Hanuman Jayanti", kind: "city", days: 1, dateNote: null },
+  { date: "2026-04-05", name: "Easter Sunday, Mount Mary", kind: "city", days: 1, dateNote: null },
+  { date: "2026-04-19", name: "Akshaya Tritiya, Zaveri Bazaar", kind: "city", days: 1, dateNote: null },
+  { date: "2026-05-01", name: "Maharashtra Day parade, Shivaji Park", kind: "city", days: 1, dateNote: null },
+  { date: "2026-06-11", name: "Monsoon onset (usual date)", kind: "city", days: 1, dateNote: "approx" },
+  { date: "2026-06-21", name: "International Yoga Day", kind: "city", days: 1, dateNote: null },
+  { date: "2026-06-29", name: "Vat Purnima", kind: "city", days: 1, dateNote: null },
+  { date: "2026-07-16", name: "Rath Yatra", kind: "city", days: 1, dateNote: null },
+  { date: "2026-07-25", name: "Ashadhi Ekadashi", kind: "city", days: 1, dateNote: null },
+  { date: "2026-07-26", name: "Kargil Vijay Diwas", kind: "city", days: 1, dateNote: null },
+  { date: "2026-07-29", name: "Guru Purnima", kind: "city", days: 1, dateNote: null },
+  { date: "2026-08-17", name: "Nag Panchami", kind: "city", days: 1, dateNote: null },
+  { date: "2026-08-28", name: "Narali Purnima, Koli festival", kind: "city", days: 1, dateNote: null },
+  { date: "2026-08-28", name: "Raksha Bandhan", kind: "city", days: 1, dateNote: null },
+  { date: "2026-09-04", name: "Janmashtami", kind: "city", days: 1, dateNote: null },
+  { date: "2026-09-05", name: "Dahi Handi", kind: "city", days: 1, dateNote: null },
+  { date: "2026-09-13", name: "Bandra Fair, Mount Mary", kind: "city", days: 8, dateNote: null },
+  { date: "2026-09-25", name: "Ganpati Visarjan, Chowpatty", kind: "city", days: 1, dateNote: null },
+  { date: "2026-10-11", name: "Navratri starts, Garba nights", kind: "city", days: 9, dateNote: null },
+  { date: "2026-10-25", name: "Sharad Purnima", kind: "city", days: 1, dateNote: null },
+  { date: "2026-11-06", name: "Dhanteras", kind: "city", days: 1, dateNote: null },
+  { date: "2026-11-15", name: "Chhath Puja, Juhu beach", kind: "city", days: 1, dateNote: null },
+  { date: "2026-12-06", name: "Mahaparinirvan Din, Chaityabhoomi", kind: "city", days: 1, dateNote: null },
+  { date: "2026-12-24", name: "Christmas Eve midnight mass", kind: "city", days: 1, dateNote: null },
+  { date: "2026-12-31", name: "New Year's Eve, Marine Drive", kind: "city", days: 1, dateNote: null },
+  { date: "2027-01-01", name: "New Year's Day, Marine Drive", kind: "city", days: 1, dateNote: null },
+  { date: "2027-01-14", name: "Makar Sankranti, patang time", kind: "city", days: 1, dateNote: null },
+  { date: "2027-01-17", name: "Tata Mumbai Marathon", kind: "city", days: 1, dateNote: null },
+  { date: "2027-01-30", name: "Kala Ghoda Arts Festival", kind: "city", days: 9, dateNote: null },
+  { date: "2027-02-09", name: "Ramzan begins, Mohammed Ali Road nights", kind: "city", days: 1, dateNote: "moon" },
+  { date: "2027-02-11", name: "Vasant Panchami", kind: "city", days: 1, dateNote: null },
+  { date: "2027-03-22", name: "Holika Dahan", kind: "city", days: 1, dateNote: null },
+  { date: "2027-03-28", name: "Easter Sunday, Mount Mary", kind: "city", days: 1, dateNote: null },
+];

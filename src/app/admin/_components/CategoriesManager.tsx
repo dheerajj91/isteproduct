@@ -6,7 +6,65 @@ import { api } from "../_lib/api";
 import { useFeedback } from "./feedback";
 import { Button, EmptyState, ErrorNote, PageHeader } from "./ui";
 
-type Category = { id: string; name: string; slug: string; category_type: "place" | "event" };
+type Category = { id: string; name: string; slug: string };
+
+/** One list in this screen: place categories, event categories, or News topics. */
+type ListKind = {
+  key: string;
+  title: string;
+  /** Singular name used in messages, e.g. "category". */
+  noun: string;
+  list: string;
+  endpoint: string;
+  extra: Record<string, string>;
+  placeholder: string;
+  deleteNote: (name: string) => React.ReactNode;
+};
+
+const LISTS: ListKind[] = [
+  {
+    key: "place",
+    title: "Place categories",
+    noun: "category",
+    list: "/api/admin/categories?type=place&limit=100",
+    endpoint: "/api/admin/categories",
+    extra: { category_type: "place" },
+    placeholder: "e.g. Cafés",
+    deleteNote: (name) => (
+      <>
+        <strong>{name}</strong> will be removed from every place it is tagged on. The places themselves are not deleted.
+      </>
+    ),
+  },
+  {
+    key: "event",
+    title: "Event categories",
+    noun: "category",
+    list: "/api/admin/categories?type=event&limit=100",
+    endpoint: "/api/admin/categories",
+    extra: { category_type: "event" },
+    placeholder: "e.g. Live music",
+    deleteNote: (name) => (
+      <>
+        <strong>{name}</strong> will be removed from every event it is tagged on. The events themselves are not deleted.
+      </>
+    ),
+  },
+  {
+    key: "topic",
+    title: "News topics",
+    noun: "topic",
+    list: "/api/admin/topics?limit=100",
+    endpoint: "/api/admin/topics",
+    extra: {},
+    placeholder: "e.g. Monsoon updates",
+    deleteNote: (name) => (
+      <>
+        <strong>{name}</strong> can only be deleted when no story or alert uses it. Change their topic first.
+      </>
+    ),
+  },
+];
 
 export function CategoriesManager() {
   return (
@@ -14,17 +72,19 @@ export function CategoriesManager() {
       <PageHeader
         eyebrow="Library"
         title="Categories"
-        description="Tags used to filter places and events on the website. Place and event categories are separate lists."
+        description="Categories filter places and events on the website. Topics are the News filters for stories and alerts. Each is a separate list."
       />
       <div className="adm-grid-2" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(320px, 1fr))" }}>
-        <CategoryPanel type="place" title="Place categories" />
-        <CategoryPanel type="event" title="Event categories" />
+        {LISTS.map((l) => (
+          <CategoryPanel key={l.key} kind={l} />
+        ))}
       </div>
     </>
   );
 }
 
-function CategoryPanel({ type, title }: { type: "place" | "event"; title: string }) {
+function CategoryPanel({ kind }: { kind: ListKind }) {
+  const { key: type, title, noun } = kind;
   const { toast, confirm } = useFeedback();
   const [items, setItems] = useState<Category[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -34,10 +94,10 @@ function CategoryPanel({ type, title }: { type: "place" | "event"; title: string
   const [rowError, setRowError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const r = await api<Category[]>(`/api/admin/categories?type=${type}&limit=100`);
+    const r = await api<Category[]>(kind.list);
     if (r.ok) setItems(r.data);
     else setError(r.error.message);
-  }, [type]);
+  }, [kind.list]);
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect -- initial fetch
@@ -45,15 +105,15 @@ function CategoryPanel({ type, title }: { type: "place" | "event"; title: string
   }, [load]);
 
   const describe = (r: { status: number; error: { message: string; details?: { fields?: Record<string, string> } } }) =>
-    r.status === 409 ? "A category with that slug already exists." : (Object.values(r.error.details?.fields ?? {})[0] ?? r.error.message);
+    r.status === 409 ? `A ${noun} with that slug already exists.` : (Object.values(r.error.details?.fields ?? {})[0] ?? r.error.message);
 
   async function add(event: FormEvent) {
     event.preventDefault();
     if (!name.trim()) return;
     setAdding(true);
-    const r = await api<Category>("/api/admin/categories", {
+    const r = await api<Category>(kind.endpoint, {
       method: "POST",
-      json: { name: name.trim(), category_type: type },
+      json: { name: name.trim(), ...kind.extra },
     });
     setAdding(false);
     if (!r.ok) return toast(describe(r), "error");
@@ -65,32 +125,30 @@ function CategoryPanel({ type, title }: { type: "place" | "event"; title: string
   async function saveEdit(event: FormEvent) {
     event.preventDefault();
     if (!editing) return;
-    const r = await api<Category>(`/api/admin/categories/${editing.id}`, {
+    const r = await api<Category>(`${kind.endpoint}/${editing.id}`, {
       method: "PATCH",
       json: { name: editing.name.trim(), slug: editing.slug.trim() },
     });
     if (!r.ok) return setRowError(describe(r));
     setEditing(null);
     setRowError(null);
-    toast("Category updated.");
+    toast(`${noun[0].toUpperCase()}${noun.slice(1)} updated.`);
     load();
   }
 
   async function remove(item: Category) {
     const ok = await confirm({
-      title: "Delete this category?",
-      message: (
-        <>
-          <strong>{item.name}</strong> will be removed from every {type} it is tagged on. The {type}s themselves are not
-          deleted.
-        </>
-      ),
+      title: `Delete this ${noun}?`,
+      message: kind.deleteNote(item.name),
       confirmLabel: "Delete",
       danger: true,
     });
     if (!ok) return;
-    const r = await api(`/api/admin/categories/${item.id}`, { method: "DELETE" });
-    if (!r.ok) return toast(r.error.message, "error");
+    const r = await api(`${kind.endpoint}/${item.id}`, { method: "DELETE" });
+    if (!r.ok) {
+      const inUse = r.status === 409 && noun === "topic";
+      return toast(inUse ? `“${item.name}” is still used by a story or alert.` : r.error.message, "error");
+    }
     toast(`Deleted “${item.name}”.`);
     load();
   }
@@ -105,8 +163,8 @@ function CategoryPanel({ type, title }: { type: "place" | "event"; title: string
       <form onSubmit={add} className="adm-card-pad" style={{ display: "flex", gap: 8, borderBottom: "1px solid var(--line)" }}>
         <input
           className="adm-input"
-          placeholder={type === "place" ? "e.g. Cafés" : "e.g. Live music"}
-          aria-label={`New ${type} category name`}
+          placeholder={kind.placeholder}
+          aria-label={`New ${title.toLowerCase()} name`}
           maxLength={60}
           value={name}
           onChange={(e) => setName(e.target.value)}
@@ -121,7 +179,7 @@ function CategoryPanel({ type, title }: { type: "place" | "event"; title: string
           <div className="adm-skeleton" style={{ height: 14, width: "50%" }} />
         </div>
       ) : items.length === 0 ? (
-        <EmptyState title="No categories yet" />
+        <EmptyState title={`No ${noun === "topic" ? "topics" : "categories"} yet`} />
       ) : (
         <ul className="adm-feed">
           {items.map((item) =>

@@ -1,8 +1,11 @@
+import Image from "next/image";
+
 /*
-  Stand-in for a photo until real images exist (the design has none yet).
-  A small drawn city scene; `variant` changes the colours so cards
-  next to each other don't look identical.
-  When a real image arrives, the card shows <Image> instead of this.
+  The picture at the top of a card or page.
+  - With `src` (an image uploaded in the CMS): shows that photo, cropped to fill
+    the box, lazy-loaded and resized by next/image.
+  - Without: a small drawn city scene stands in (the design has no photos).
+    `variant` changes its colours so cards next to each other don't look identical.
 */
 const scenes = [
   { sky: "fill-gold", sun: "fill-verm", sea: "fill-indigo", city: "fill-night" }, // sunset
@@ -10,7 +13,35 @@ const scenes = [
   { sky: "fill-indigo", sun: "fill-cream", sea: "fill-night", city: "fill-ink" }, // night
 ];
 
-export function PicturePlaceholder({ variant = 0, className = "" }: { variant?: number; className?: string }) {
+/** On a local Supabase (127.0.0.1) the image optimiser refuses to fetch, on purpose, so show the file as it is. */
+const isLocal = (src: string) => /^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(src);
+
+export function PicturePlaceholder({
+  variant = 0,
+  className = "",
+  src = null,
+  alt = "",
+  sizes = "(min-width: 768px) 50vw, 100vw",
+  priority = false,
+}: {
+  variant?: number;
+  className?: string;
+  /** Image URL from the database (null = draw the scene). */
+  src?: string | null;
+  /** Describes the photo for screen readers. Empty = decorative. */
+  alt?: string;
+  /** How wide the image is shown, so the browser picks a small enough file. */
+  sizes?: string;
+  /** true for the big picture at the top of a page (loads first). */
+  priority?: boolean;
+}) {
+  if (src) {
+    return (
+      <div className={`relative overflow-hidden rounded-xl bg-cream ${className}`}>
+        <Image src={src} alt={alt} fill sizes={sizes} priority={priority} unoptimized={isLocal(src)} className="object-cover" />
+      </div>
+    );
+  }
   const s = scenes[variant % scenes.length];
   return (
     <div className={`overflow-hidden rounded-xl ${className}`}>

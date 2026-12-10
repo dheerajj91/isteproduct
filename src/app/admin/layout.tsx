@@ -3,8 +3,15 @@ import { Inter, Newsreader } from "next/font/google";
 
 import "./admin.css";
 
-// The CMS has its own typefaces and styles (admin.css, all scoped under
-// .adm), so it looks nothing like the public site and cannot affect it.
+/*
+  ROOT LAYOUT OF THE CMS (/admin…).
+  The CMS is a separate app from the public website: it has its own <html>,
+  its own typefaces and styles (admin.css, scoped under .adm), and it loads
+  NOTHING from the public site (no header, footer, My Local panel, taxi,
+  public fonts or public data). The public site's root layout is
+  src/app/(public)/layout.tsx.
+  Going between the website and the CMS is a full page load (two root layouts).
+*/
 const inter = Inter({ subsets: ["latin"], variable: "--adm-font-ui", display: "swap" });
 const newsreader = Newsreader({
   subsets: ["latin"],
@@ -19,5 +26,11 @@ export const metadata: Metadata = {
 };
 
 export default function AdminRootLayout({ children }: LayoutProps<"/admin">) {
-  return <div className={`adm ${inter.variable} ${newsreader.variable}`}>{children}</div>;
+  return (
+    <html lang="en">
+      <body className="adm-body">
+        <div className={`adm ${inter.variable} ${newsreader.variable}`}>{children}</div>
+      </body>
+    </html>
+  );
 }

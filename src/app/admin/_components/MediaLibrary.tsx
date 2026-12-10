@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink } from "./CmsLink";
 import { useCallback, useEffect, useRef, useState, type DragEvent } from "react";
 
 import { api } from "../_lib/api";
@@ -85,9 +85,9 @@ export function MediaLibrary() {
                   {u.table === "areas" ? (
                     "An area image"
                   ) : (
-                    <Link href={`/admin/${u.table}/${u.id}`}>
+                    <CmsLink href={`/admin/${u.table}/${u.id}`}>
                       Open the {USED_BY_LABEL[u.table] ?? "item"}
-                    </Link>
+                    </CmsLink>
                   )}
                 </li>
               ))}

@@ -2,18 +2,30 @@
  * Mumbai Local CMS styles.
  *
  * Everything is scoped under .adm so nothing here can change the public
- * website. The public root layout still renders the site header and footer
- * around every route; on admin pages they are hidden with :has() below, so
- * the public components themselves stay untouched.
+ * website. The CMS has its own root layout (src/app/admin/layout.tsx), so
+ * the public site's header, footer and styles are not loaded here at all.
  */
 
-body:has(.adm) {
+/* Basic CSS reset (Tailwind's preflight: no default margins, inherited fonts on
+   buttons and inputs, …). The CMS used to get it from the public stylesheet;
+   now it loads just the reset, in the same low-priority "base" layer, so the
+   rules below still win. */
+@import "tailwindcss/preflight.css" layer(base);
+
+/* The CMS page itself. */
+.adm-body {
+  margin: 0;
   background: #f3f3ef;
-  padding: 0;
-  transition: none;
 }
-body:has(.adm) > :not(main) {
-  display: none !important;
+
+/* Respect people who turn off animations in their phone/computer settings. */
+@media (prefers-reduced-motion: reduce) {
+  .adm *,
+  .adm *::before,
+  .adm *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 .adm {

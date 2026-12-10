@@ -47,7 +47,7 @@
   --color-map-building: #e3d3ac;
   --color-map-trail: #8c6b3e;
 
-  /* Fonts (the font files are loaded in src/app/layout.tsx) */
+  /* Fonts (the font files are loaded in src/app/fonts.ts) */
   --font-sans: var(--font-dm-sans), sans-serif; /* Interface text */
   --font-display: var(--font-playfair), serif; /* Editorial headings */
   --font-marathi: var(--font-rozha), serif; /* Devanagari: मुंबई */

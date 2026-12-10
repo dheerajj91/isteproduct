@@ -1,8 +1,8 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink, hasUnsavedChanges, setUnsavedChanges } from "./CmsLink";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 
 import { api } from "../_lib/api";
 import { formatDateTime, fromLocalInput, toLocalInput } from "../_lib/format";
@@ -71,6 +71,7 @@ function toPayload(fields: FieldDef[], values: Values, isNew: boolean) {
       case "url":
       case "area":
       case "venue":
+      case "topic":
         body[f.name] = String(v).trim() || null;
         break;
       case "datetime":
@@ -107,13 +108,18 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
   const [saved, setSaved] = useState<Values>(() => toValues(fields, null));
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
+  const [sessionEnded, setSessionEnded] = useState(false);
+  // This form only: Next.js may keep the previous CMS page hidden in the page too.
+  const formRef = useRef<HTMLFormElement>(null);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
   const [categories, setCategories] = useState<Option[]>([]);
   const [venues, setVenues] = useState<Option[]>([]);
+  const [topics, setTopics] = useState<Option[]>([]);
 
   const categoryField = fields.find((f) => f.type === "categories");
   const hasVenue = fields.some((f) => f.type === "venue");
+  const hasTopic = fields.some((f) => f.type === "topic");
 
   // Load the record being edited.
   useEffect(() => {
@@ -141,9 +147,28 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
     if (hasVenue) {
       api<Option[]>("/api/admin/places?limit=100").then((r) => r.ok && setVenues(r.data));
     }
-  }, [categoryField, hasVenue]);
+    if (hasTopic) {
+      api<Option[]>("/api/admin/topics?limit=100").then((r) => r.ok && setTopics(r.data));
+    }
+  }, [categoryField, hasVenue, hasTopic]);
 
   const dirty = JSON.stringify(values) !== JSON.stringify(saved);
+
+  // Unsaved changes: CMS links ask before leaving (see CmsLink.tsx), and the
+  // browser asks before the tab is closed or reloaded, so work isn't lost by accident.
+  useEffect(() => {
+    setUnsavedChanges(dirty);
+    if (!dirty) return;
+    // Skipped if the editor already said "leave" (e.g. Sign out), so they aren't asked twice.
+    const onBeforeUnload = (e: BeforeUnloadEvent) => {
+      if (hasUnsavedChanges()) e.preventDefault();
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => {
+      window.removeEventListener("beforeunload", onBeforeUnload);
+      setUnsavedChanges(false);
+    };
+  }, [dirty]);
   const set = (name: string, value: unknown) => {
     setValues((v) => ({ ...v, [name]: value }));
     setErrors((e) => {
@@ -159,12 +184,19 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
     const next = statusOverride ? { ...values, status: statusOverride } : values;
     setSaving(true);
     setFormError(null);
+    setSessionEnded(false);
     const body = toPayload(fields, next, isNew);
+    // redirectOnSignOut: false = if the session has ended, stay here so the text isn't lost.
     const result = isNew
-      ? await api<Row>(`/api/admin/${kind.key}`, { method: "POST", json: body })
-      : await api<Row>(`/api/admin/${kind.key}/${id}`, { method: "PATCH", json: body });
+      ? await api<Row>(`/api/admin/${kind.key}`, { method: "POST", json: body, redirectOnSignOut: false })
+      : await api<Row>(`/api/admin/${kind.key}/${id}`, { method: "PATCH", json: body, redirectOnSignOut: false });
     setSaving(false);
 
+    if (!result.ok && result.status === 401) {
+      setSessionEnded(true);
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
     if (!result.ok) {
       const fieldErrors = { ...(result.error.details?.fields ?? {}) };
       if (fieldErrors.category_ids && categoryField) fieldErrors[categoryField.name] = fieldErrors.category_ids;
@@ -174,6 +206,12 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
           ? "Another item already uses this slug, or a linked item no longer exists. Change the slug and try again."
           : fieldErrors._ ?? result.error.message,
       );
+      // Bring the first field with a problem into view (long forms on a phone).
+      requestAnimationFrame(() => {
+        const first = formRef.current?.querySelector<HTMLElement>("[aria-invalid=\"true\"]");
+        if (first) first.focus();
+        else window.scrollTo({ top: 0, behavior: "smooth" });
+      });
       return;
     }
 
@@ -245,7 +283,8 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
 
   const renderField = (f: FieldDef) => {
     const fid = `f-${f.name}`;
-    const err = errors[f.name];
+    // The API names the database column ("google_maps_url must be …"); show the field's label instead.
+    const err = errors[f.name]?.replace(/^[a-z_]+\b/, (word) => (word === f.name || word.includes("_") ? f.label : word));
     const common = {
       id: fid,
       "aria-invalid": err ? true : undefined,
@@ -278,11 +317,13 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
             help={
               isNew
                 ? "Leave empty to build it from the title. Lowercase letters, numbers and hyphens."
-                : "Changing it changes the page's web address."
+                : saved.status === "published"
+                  ? "Careful: changing it changes the page's web address, so links people already shared will stop working."
+                  : "Changing it changes the page's web address."
             }
           >
             <div className="adm-input-prefix">
-              <span>/{kind.key}/</span>
+              <span>{kind.publicPath ?? `/${kind.key}`}/</span>
               <input
                 {...common}
                 className="adm-input"
@@ -351,7 +392,7 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
         );
       case "url":
         return (
-          <Field key={f.name} label={f.label} htmlFor={fid} optional error={err}>
+          <Field key={f.name} label={f.label} htmlFor={fid} optional error={err} help={f.help}>
             <input
               {...common}
               className="adm-input"
@@ -389,6 +430,19 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
               {areas.map((a) => (
                 <option key={a.id} value={a.id}>
                   {a.name}
+                </option>
+              ))}
+            </select>
+          </Field>
+        );
+      case "topic":
+        return (
+          <Field key={f.name} label={f.label} htmlFor={fid} optional error={err} help={f.help}>
+            <select {...common} className="adm-select" value={str} onChange={(e) => set(f.name, e.target.value)}>
+              <option value="">No topic</option>
+              {topics.map((t) => (
+                <option key={t.id} value={t.id}>
+                  {t.name}
                 </option>
               ))}
             </select>
@@ -500,7 +554,7 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
               </div>
             ) : (
               <p className="adm-help">
-                No {f.categoryType} categories yet. <Link href="/admin/categories">Create some</Link>.
+                No {f.categoryType} categories yet. <CmsLink href="/admin/categories">Create some</CmsLink>.
               </p>
             )}
             {err ? <p className="adm-error">{err}</p> : null}
@@ -525,7 +579,7 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
   const expired = kind.key === "alerts" && row?.expires_at && new Date(row.expires_at as string) < new Date();
 
   return (
-    <form onSubmit={(e) => save(e)}>
+    <form ref={formRef} onSubmit={(e) => save(e)}>
       <PageHeader
         back={back}
         eyebrow={isNew ? kind.label : `${kind.singular} · ${STATUS_LABEL[saved.status]}`}
@@ -545,9 +599,18 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
         }
       />
 
+      {sessionEnded ? (
+        <ErrorNote>
+          Your session has ended, so nothing was saved. Your changes are still here:{" "}
+          <a href="/admin/login" target="_blank" rel="noopener">
+            sign in again in a new tab
+          </a>
+          , then come back and press Save.
+        </ErrorNote>
+      ) : null}
       {formError ? <ErrorNote>{formError}</ErrorNote> : null}
 
-      <div className="adm-form-grid" style={{ marginTop: formError ? 16 : 0 }}>
+      <div className="adm-form-grid" style={{ marginTop: formError || sessionEnded ? 16 : 0 }}>
         <div className="adm-card adm-card-pad adm-form-col">{kind.main.map(renderField)}</div>
 
         <div className="adm-side-sticky">
@@ -591,6 +654,16 @@ export function ContentEditor({ kindKey, id }: { kindKey: KindKey; id?: string }
                     <StatusBadge status={row.status} />
                   </dd>
                 </div>
+                {saved.status === "published" && kind.publicPath && row.slug ? (
+                  <div>
+                    <dt>Website</dt>
+                    <dd>
+                      <a href={`${kind.publicPath}/${row.slug as string}`} target="_blank" rel="noopener">
+                        View on website ↗
+                      </a>
+                    </dd>
+                  </div>
+                ) : null}
                 {expired ? (
                   <div>
                     <dt>Website</dt>

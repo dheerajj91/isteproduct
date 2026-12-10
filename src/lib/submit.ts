@@ -3,11 +3,12 @@ import { dayOf } from "@/lib/events";
 import type { Submission, SubmissionType } from "@/lib/types";
 
 /*
-  "SUBMIT A LISTING" RULES (PRD 5.4).
-  These checks only help people fill in the form. They are NOT security:
-  anyone can skip browser checks, so the backend must check everything
-  again, limit how often one person can submit (rate limiting) and scan
-  uploaded files.
+  "SPOT SOMETHING?" SUGGESTION RULES (PRD 5.4).
+  A visitor only SUGGESTS a place, event or story; editors decide what to
+  feature. These checks only help people fill in the form. They are NOT
+  security: the enquiry API (src/lib/api/validation.ts) checks everything
+  again and limits how often one person can send.
+  No image uploads in V1: people can add links to photos instead.
 */
 
 const e = submitPage.errors;
@@ -20,9 +21,6 @@ export const LIMITS = {
   title: { min: 3, max: 80 },
   description: { min: 20, max: 1000 },
   links: 3,
-  images: 3,
-  imageBytes: 5 * 1024 * 1024, // 5 MB
-  imageTypes: ["image/jpeg", "image/png", "image/webp"],
 };
 
 /** What the form holds while you type (all text). */
@@ -38,7 +36,7 @@ export type FormValues = {
   eventDate: string;
   eventTime: string;
 };
-export type Field = keyof FormValues | "images";
+export type Field = keyof FormValues;
 export type Errors = Partial<Record<Field, string>>;
 
 export const EMPTY_FORM: FormValues = {
@@ -48,7 +46,7 @@ export const EMPTY_FORM: FormValues = {
 
 /** The order fields appear in (the cursor jumps to the first problem). */
 export const FIELD_ORDER: Field[] = [
-  "name", "email", "phone", "type", "title", "description", "links", "area", "eventDate", "eventTime", "images",
+  "name", "email", "phone", "type", "title", "description", "links", "area", "eventDate", "eventTime",
 ];
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -87,21 +85,8 @@ export function validate(v: FormValues, today: number | null): Errors {
   return errors;
 }
 
-/** Check newly chosen image files: returns the good ones and a message about the rest. */
-export function checkImages(current: File[], chosen: File[]): { files: File[]; error: string | undefined } {
-  let error: string | undefined;
-  const files = [...current];
-  for (const f of chosen) {
-    if (!LIMITS.imageTypes.includes(f.type)) error = e.imageType(f.name);
-    else if (f.size > LIMITS.imageBytes) error = e.imageSize(f.name);
-    else if (files.length >= LIMITS.images) error = e.imagesMany;
-    else files.push(f);
-  }
-  return { files, error };
-}
-
 /** Turn the (checked) form into what submitListing() expects. */
-export function toSubmission(v: FormValues, images: File[]): Submission {
+export function toSubmission(v: FormValues): Submission {
   const isEvent = v.type === "event";
   return {
     name: v.name.trim(),
@@ -114,6 +99,5 @@ export function toSubmission(v: FormValues, images: File[]): Submission {
     areaSlug: v.area,
     eventDate: isEvent ? v.eventDate : null,
     eventTime: isEvent ? v.eventTime : null,
-    images: images.map((f) => ({ name: f.name, type: f.type, size: f.size })),
   };
 }

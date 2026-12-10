@@ -22,7 +22,7 @@ export function EventCard({ event, categoryName, areaName, pictureVariant = 0 }:
 
   return (
     <Card variant="event" className="flex flex-col gap-3.5">
-      <PicturePlaceholder variant={pictureVariant} className="h-40" />
+      <PicturePlaceholder variant={pictureVariant} className="h-40" src={event.image} alt={event.image ? `Photo: ${event.title}` : ""} sizes="(min-width: 768px) 33vw, 100vw" />
       <em className="self-start rounded bg-gold px-2.5 py-1 text-xs font-bold not-italic">{categoryName}</em>
       <h3 className="text-2xl text-night">
         <Link href={detailHref}>{event.title}</Link>

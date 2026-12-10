@@ -20,10 +20,14 @@
 
 ## Building rules
 - Mobile-first. Everything must work on phone and laptop.
-- Only edit frontend files. No database or backend code.
-- Use dummy data for now, and always read it through ONE data-access layer
-  (`getEvents()`, `getPlaces()`, `getNews()`, `getNeighbourhoods()` …) so the real database can be
-  swapped in later. Pages/components never import the dummy data file directly.
+- On the integration branch (`integration/v29-backend`) frontend, backend, CMS and database files may be
+  edited. Database changes are additive migrations only (never drop tables/columns/records), are shown to
+  the user for approval before they are applied, and are applied only to the LOCAL database.
+  Never reset the database, never touch `.env.local`, never apply migrations to hosted/production databases.
+- Content comes from Supabase and is always read through ONE data-access layer, `src/lib/data.ts`
+  (`getEvents()`, `getPlaces()`, `getNews()`, `getNeighbourhoods()` …). Pages/components never query the
+  database or import content files directly. Fixed design data lives in `src/content/`.
+- Fictional demo content is only for the LOCAL database (`npm run demo:load`); never publish it anywhere else.
 - Rebuild the design as proper Next.js/React components. Never copy-paste raw HTML from the design.
 
 ## Make design changes easy

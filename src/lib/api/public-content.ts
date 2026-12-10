@@ -13,25 +13,27 @@ import { mediaUrl } from "./images";
 export const AREA_COLUMNS = "id, name, slug, description, image_path, display_order";
 
 const AREA_REF = "area:areas(id, name, slug)";
+// News topic of a story or alert (005_v29_content_fields.sql).
+const TOPIC_REF = "topic:topics(id, name, slug)";
 
 // Optional details of a place (002_place_attributes.sql). null = not known.
 const PLACE_ATTRIBUTE_COLUMNS =
   "price_range, noise_level, open_late_note, wifi, plugs, pet_friendly, step_free";
 
 export const PLACE_COLUMNS =
-  `id, name, slug, description, address, ${PLACE_ATTRIBUTE_COLUMNS}, image_path, created_at, updated_at, ${AREA_REF}, place_categories(category:categories(id, name, slug))` as const;
+  `id, name, slug, description, body, address, google_maps_url, ${PLACE_ATTRIBUTE_COLUMNS}, image_path, created_at, updated_at, ${AREA_REF}, place_categories(category:categories(id, name, slug))` as const;
 
 export const EVENT_COLUMNS =
-  `id, title, slug, description, start_time, end_time, ticket_url, image_path, created_at, updated_at, ${AREA_REF}, venue:places(id, name, slug, address), event_categories(category:categories(id, name, slug))` as const;
+  `id, title, slug, description, body, start_time, end_time, ticket_url, venue_name, address, google_maps_url, image_path, created_at, updated_at, ${AREA_REF}, venue:places(id, name, slug, address, google_maps_url), event_categories(category:categories(id, name, slug))` as const;
 
 export const STORY_LIST_COLUMNS =
-  `id, title, slug, excerpt, cover_image_path, published_at, updated_at, ${AREA_REF}` as const;
+  `id, title, slug, excerpt, cover_image_path, published_at, updated_at, ${AREA_REF}, ${TOPIC_REF}` as const;
 
 export const STORY_COLUMNS =
-  `id, title, slug, excerpt, content, cover_image_path, published_at, updated_at, ${AREA_REF}` as const;
+  `id, title, slug, excerpt, content, cover_image_path, published_at, updated_at, ${AREA_REF}, ${TOPIC_REF}` as const;
 
 export const ALERT_COLUMNS =
-  `id, title, message, severity, expires_at, created_at, updated_at, ${AREA_REF}` as const;
+  `id, title, message, severity, expires_at, created_at, updated_at, ${AREA_REF}, ${TOPIC_REF}` as const;
 
 // ---------------------------------------------------------------------------
 // Mappers: turn database rows into the JSON the frontend receives.

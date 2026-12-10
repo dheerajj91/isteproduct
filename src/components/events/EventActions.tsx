@@ -21,7 +21,11 @@ export function EventActions({ event }: { event: EventItem }) {
       >
         {t.going}
       </button>
-      <span className="text-sm text-grey">{t.goingCount(event.goingCount + (going ? 1 : 0))}</span>
+      {/* V1 keeps "Going" in this browser only, so there is no shared count (goingCount is 0).
+          The count only shows once real counts exist. */}
+      {event.goingCount > 0 && (
+        <span className="text-sm text-grey">{t.goingCount(event.goingCount + (going ? 1 : 0))}</span>
+      )}
     </div>
   );
 }

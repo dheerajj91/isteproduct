@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import { CmsLink } from "./CmsLink";
 import type { ComponentProps, ReactNode } from "react";
 
 import type { ApiMeta } from "../_lib/api";
@@ -52,10 +52,10 @@ export function ButtonLink({
   children: ReactNode;
 }) {
   return (
-    <Link href={href} className={btnClass(variant, size)}>
+    <CmsLink href={href} className={btnClass(variant, size)}>
       {icon ? <Icon name={icon} size={16} /> : null}
       {children}
-    </Link>
+    </CmsLink>
   );
 }
 
@@ -76,10 +76,10 @@ export function PageHeader({
     <header className="adm-page-head">
       <div>
         {back ? (
-          <Link href={back.href} className="adm-back">
+          <CmsLink href={back.href} className="adm-back">
             <Icon name="back" size={15} />
             {back.label}
-          </Link>
+          </CmsLink>
         ) : null}
         {eyebrow ? <p className="adm-eyebrow">{eyebrow}</p> : null}
         <h1 className="adm-page-title">{title}</h1>

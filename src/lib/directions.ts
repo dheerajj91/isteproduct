@@ -1,6 +1,7 @@
 /*
-  "Get directions": turns a place's `address` (a Google Maps link) into a
-  link we're happy to show, or null to hide the button.
+  "Get directions": turns a place's or event's `googleMapsUrl` into a link
+  we're happy to show, or null to hide the button. The same check is used by
+  the admin API before a link is saved (isGoogleMapsUrl).
 
   Only accepted when the link:
     (a) is a proper web address,
@@ -9,7 +10,6 @@
   Anything else (empty, "javascript:…", http, other websites, look-alikes
   such as google.com.example.com) gives null, so no broken or unsafe button.
 */
-import type { Place } from "@/lib/types";
 
 /** Google Maps addresses we accept: [host, the path must start with this]. */
 const GOOGLE_MAPS: [host: string, path: string][] = [
@@ -22,8 +22,8 @@ const GOOGLE_MAPS: [host: string, path: string][] = [
   ["goo.gl", "/maps"],
 ];
 
-export function getDirectionsUrl(place: Pick<Place, "address">): string | null {
-  const text = place.address?.trim();
+export function getDirectionsUrl(item: { googleMapsUrl: string | null }): string | null {
+  const text = item.googleMapsUrl?.trim();
   if (!text) return null;
   let url: URL;
   try {
@@ -37,3 +37,6 @@ export function getDirectionsUrl(place: Pick<Place, "address">): string | null {
   const pathOk = (start: string) => start === "/" || url.pathname === start || url.pathname.startsWith(`${start}/`);
   return GOOGLE_MAPS.some(([h, start]) => host === h && pathOk(start)) ? url.href : null;
 }
+
+/** True when the text is a Google Maps link we accept (used to validate admin input). */
+export const isGoogleMapsUrl = (text: string) => getDirectionsUrl({ googleMapsUrl: text }) !== null;

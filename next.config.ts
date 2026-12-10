@@ -21,10 +21,20 @@ const noFraming = [
   { key: "X-Frame-Options", value: "DENY" },
 ];
 
+// Images uploaded in the CMS live in Supabase Storage (public "media" bucket).
+// Only that one folder of our own Supabase project may be optimised by
+// next/image; every other remote image is refused.
+const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const mediaPattern = supabaseUrl ? [new URL("/storage/v1/object/public/media/**", supabaseUrl)] : [];
+
 const nextConfig: NextConfig = {
   /* config options here */
+  images: { remotePatterns: mediaPattern },
   experimental: {
     agentFeedback: true,
+    // The site has two root layouts (public site + CMS), so "page not found"
+    // for unknown addresses comes from src/app/global-not-found.tsx.
+    globalNotFound: true,
   },
   cacheComponents: true,
   async headers() {

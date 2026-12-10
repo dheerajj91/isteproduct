@@ -4,7 +4,7 @@ import { StampButton } from "@/components/passport/StampButton";
 import { Card } from "@/components/ui/Card";
 import { PicturePlaceholder } from "@/components/ui/PicturePlaceholder";
 import type { Place } from "@/lib/types";
-import { LateNote, PlaceTags, SampleBadge } from "./PlaceTags";
+import { LateNote, PlaceTags } from "./PlaceTags";
 
 /** categoryLabel = the category's short card label, e.g. "Cafe" (from the category data). */
 type Props = { place: Place; areaName: string; categoryLabel: string; pictureVariant?: number };
@@ -13,7 +13,7 @@ type Props = { place: Place; areaName: string; categoryLabel: string; pictureVar
 export function PlaceCard({ place, areaName, categoryLabel, pictureVariant = 0 }: Props) {
   return (
     <Card variant="place" as="li" className="flex flex-col gap-2">
-      <PicturePlaceholder variant={pictureVariant} className="mb-1.5 h-40" />
+      <PicturePlaceholder variant={pictureVariant} className="mb-1.5 h-40" src={place.image} alt={place.image ? `Photo: ${place.title}` : ""} sizes="(min-width: 768px) 33vw, 100vw" />
       {/* Heart: save to My Local (top-right corner, over the picture) */}
       <SaveButton placeId={place.id} placeName={place.title} className="absolute top-3 right-3 z-10" />
       <span className="text-xs font-bold text-olive-dark">
@@ -22,7 +22,6 @@ export function PlaceCard({ place, areaName, categoryLabel, pictureVariant = 0 }
       <h3 className="text-[22px]">
         <Link href={`/places/${place.slug}`} className="hover:underline">{place.title}</Link>
       </h3>
-      <SampleBadge />
       <p className="text-[15px] text-grey">{place.description}</p>
       <PlaceTags place={place} />
       {place.openLateNote && <LateNote note={place.openLateNote} />}

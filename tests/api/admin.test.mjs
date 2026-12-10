@@ -169,7 +169,7 @@ describe("authentication and authorization", () => {
   test("admin pages cannot be framed by other sites; security headers are set", async () => {
     for (const path of ["/admin/login", "/admin"]) {
       const res = await fetch(BASE + path, { redirect: "manual" });
-      assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors none/, path);
+      assert.match(res.headers.get("content-security-policy") ?? "", /frame-ancestors 'none'/, path);
       assert.equal(res.headers.get("x-frame-options"), "DENY", path);
       assert.equal(res.headers.get("x-content-type-options"), "nosniff", path);
     }
