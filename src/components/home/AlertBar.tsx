@@ -11,29 +11,31 @@ import type { Alert } from "@/lib/types";
 import { toast } from "@/lib/ui-store";
 
 /*
-  The marigold city-alert strip (design v16).
-  - Shows one alert at a time and moves to the next every few seconds.
-  - Stops moving while the mouse or keyboard is on the bar, while the
-    browser tab is hidden, and while it's paused. After you move away it
-    waits a full turn on the same alert before moving on.
+  The marigold city-alert strip (design v29).
+  - Shows one alert at a time and moves to the next every 4 seconds.
+  - Holds still while the mouse, keyboard focus or a finger is on the bar
+    (after a touch it waits 4 s before moving again), and while the
+    browser tab is hidden. After you move away it waits a full turn on the
+    same alert before moving on.
   - Changing alert: the old one fades out and the new one fades in.
-  - Pause/Play, Next and ✕ (close; remembered in this browser).
+  - Next and ✕ (close; remembered in this browser). No Pause button (v29).
   - Only alerts that are valid today are shown. "Today" is only known in
     the browser, so the bar appears once the page is running there.
-  - "Reduce motion" setting on: starts paused.
+  - "Reduce motion" setting on: never moves by itself (Next still works).
   - Until "today" is known, an invisible copy of the bar holds its space,
     so the page doesn't jump down when the real bar appears (it fades in).
 */
 
-const ROTATE_EVERY_MS = 4000;
+const ROTATE_EVERY_MS = 4000; // (the design uses 6 s; we keep 4 s)
+const TOUCH_HOLD_MS = 4000; // after a finger lifts off the bar, keep holding this long (design v29)
 const FADE_MS = 300; // how long the old alert takes to fade out (the new one fades in just as fast)
 
 export function AlertBar({ alerts }: { alerts: Alert[] }) {
   const today = useToday();
   const closed = useAlertsClosed();
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(() => prefersReducedMotion());
-  const [holding, setHolding] = useState(false); // mouse or keyboard is on the bar
+  const [holding, setHolding] = useState(false); // mouse, keyboard or finger is on the bar
+  const touchTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
   const [fading, setFading] = useState(false); // the old alert is fading out
   const fadeTimer = useRef<ReturnType<typeof setTimeout>>(undefined);
 
@@ -53,18 +55,21 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
     setFading(true);
     fadeTimer.current = setTimeout(swap, FADE_MS);
   }, [count]);
-  useEffect(() => () => clearTimeout(fadeTimer.current), []);
+  useEffect(() => () => {
+    clearTimeout(fadeTimer.current);
+    clearTimeout(touchTimer.current);
+  }, []);
 
-  // Next alert after a full turn. Any change (Next, pause, hover...) restarts the wait.
+  // Next alert after a full turn. Any change (Next, hover, touch...) restarts the wait.
   useEffect(() => {
-    if (paused || holding || count < 2) return;
+    if (prefersReducedMotion() || holding || count < 2) return;
     let id = setTimeout(function step() {
       // Tab hidden: don't move on, check again later
       if (document.hidden) id = setTimeout(step, ROTATE_EVERY_MS);
       else goNext();
     }, ROTATE_EVERY_MS);
     return () => clearTimeout(id);
-  }, [index, paused, holding, count, goNext]);
+  }, [index, holding, count, goNext]);
 
   const waiting = today === null; // not known yet: hold the space, invisibly
   if (closed || alerts.length === 0 || (!waiting && count === 0)) return null;
@@ -84,16 +89,20 @@ export function AlertBar({ alerts }: { alerts: Alert[] }) {
         // Only when focus leaves the bar, not when it moves between its buttons
         if (!e.currentTarget.contains(e.relatedTarget)) setHolding(false);
       }}
+      onTouchStart={() => {
+        clearTimeout(touchTimer.current);
+        setHolding(true);
+      }}
+      onTouchEnd={() => {
+        clearTimeout(touchTimer.current);
+        touchTimer.current = setTimeout(() => setHolding(false), TOUCH_HOLD_MS);
+      }}
     >
       <Container className="flex items-center gap-1">
         <b className="mr-1.5 hidden shrink-0 sm:block">{home.alertLabel}</b>
         <p className={`min-w-0 flex-1 py-1.5 transition-opacity duration-300 ${fading ? "opacity-0" : "opacity-100"}`}>
           {alert.message}
         </p>
-        {/* While waiting, show what the server showed ("Pause"): "reduce motion" is only known in the browser */}
-        <button type="button" aria-pressed={!waiting && paused} onClick={() => setPaused((p) => !p)} className={button}>
-          {paused && !waiting ? home.alertButtons.play : home.alertButtons.pause}
-        </button>
         <button type="button" onClick={goNext} className={button}>
           {home.alertButtons.next}
         </button>
