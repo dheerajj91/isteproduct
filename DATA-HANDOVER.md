@@ -53,8 +53,9 @@ These apply to `getNews`, `getEvents`, `getPlaces` and their single-item version
 **Returns:** `Promise<Neighbourhood[]>`, a list in the order they should be shown.
 
 **Used by:** every page (the site layout uses it for the "My Local" panel), Home (`/`),
-Events (`/events`), Places (`/places`), News (`/news`), Neighbourhood page
-(`/neighbourhoods/[slug]`, to know which pages to build), Submit (`/submit`, the area dropdown).
+Events (`/events`), Calendar (`/calendar`, area names in the day panel), Places (`/places`),
+News (`/news`), Neighbourhood page (`/neighbourhoods/[slug]`, to know which pages to build),
+Submit (`/submit`, the area dropdown).
 
 ### `Neighbourhood` fields
 
@@ -99,7 +100,8 @@ Examples:
 
 **Returns:** `Promise<Category[]>`
 
-**Used by:** Home (`/`), Events (`/events`), Places (`/places`), News (`/news`),
+**Used by:** Home (`/`), Events (`/events`), Calendar (`/calendar`, the event-type filter chips,
+from `getCategories("event", { childrenOf: "events" })`), Places (`/places`), News (`/news`),
 Neighbourhood page, and all three detail pages (`/events/[slug]`, `/places/[slug]`, `/news/[slug]`).
 
 **Important:** the frontend expects three **top-level** categories with these exact slugs:
@@ -172,8 +174,8 @@ Note: hiding events whose `expiresAt` date has passed happens **in the browser**
 are built ahead of time and "today" is only known when someone visits). So please return
 expired-but-published events too; the frontend hides them.
 
-**Used by:** Home (`/`), Events (`/events`), Neighbourhood page (with `{ area }`), and
-`/events/[slug]` (to know which event pages to build).
+**Used by:** Home (`/`), Events (`/events`), Calendar (`/calendar`), Neighbourhood page
+(with `{ area }`), and `/events/[slug]` (to know which event pages to build).
 
 ### `EventItem` fields = shared fields **plus**:
 
@@ -187,11 +189,62 @@ expired-but-published events too; the frontend hides them.
 | `expiresAt` | `string` (date) | Yes | After this date the event is hidden |
 | `goingCount` | `number` | Yes | How many people tapped "Going" |
 
+### What the Calendar page (`/calendar`, design v29) needs from each event
+
+The Calendar puts every event on its day, shows its start time, and gives it a colour by type.
+So for the Calendar, each event **must** have:
+
+- **A start date and time:** `eventDate` (`"2026-12-12"`) and `time` (`"18:30"`, 24-hour).
+  Both are already required. They are **Mumbai time**, with no time zone added. The Calendar
+  uses the time to sort a day's events, to find the "Next event" (the next one that hasn't
+  started yet), and to group busy days (more than 4 events) into Morning (before 12:00),
+  Afternoon (12:00–15:59), Evening (16:00–20:59) and Late night (21:00 and later).
+- **An event type:** `categorySlug`, the slug of an **event category**: a child of the
+  top-level `"events"` category (see `getCategories`). It sets the event's colour dot and filter
+  chip. Today the event types are `concerts`, `hackathons`, `college-events`, `workshops`,
+  `exhibitions`, `stand-up`, `performances` and `community-meetups`, and each has its own
+  colour. An event whose type has no colour is shown in dark red.
+  The v29 design file uses four example types (Concert, Workshop, Hackathon and Festival).
+  The first three are our `concerts`, `workshops` and `hackathons`. **There is no Festival
+  category yet.** If you add one, tell the frontend dev so it gets its own colour.
+
+Events can last only one day on the Calendar (there is no end date or end time yet).
+
 ## `getEvent(slug)`
 
 **What it does:** returns **one** published event by slug.
 **Returns:** `Promise<EventItem | null>`, `null` if not found.
 **Used by:** Event page (`/events/[slug]`).
+
+---
+
+## `getHolidays({ kind? })`
+
+**What it does:** returns public holidays and "city days" (big days in Mumbai, like the Kala
+Ghoda Arts Festival or Ganpati Visarjan), **earliest first** (by `date`).
+**Input (optional):** `kind`: `"holiday"` or `"city"` → only that kind. Leave it out to get both.
+**Returns:** `Promise<Holiday[]>`
+
+Please return past ones too: the page works out what's coming up in the browser (like events).
+Today the list comes from the v29 design file and covers 2026 to early 2027, so **someone needs
+to add each new year's dates**.
+
+**Used by:** Calendar (`/calendar`) only. It uses them for the ★ / ✿ labels on the days, the
+"Next holiday" note, the day panel, and long weekends. A long weekend is 3 or more days off in a
+row, where a day off is a Saturday, a Sunday or a `"holiday"`. City days don't count.
+
+### `Holiday` fields
+
+| Field | Type | Required? | Meaning / example |
+|---|---|---|---|
+| `date` | `string` (date) | Yes | The (first) day, `"2026-01-26"` |
+| `name` | `string` | Yes | `"Republic Day"`, `"Kala Ghoda Arts Festival"` |
+| `kind` | `"holiday" \| "city"` | Yes | `"holiday"` = public holiday (★, counts as a day off); `"city"` = city day (✿) |
+| `days` | `number` | Yes | How many days in a row it lasts, at least `1` (e.g. Kala Ghoda Arts Festival = `9`) |
+| `dateNote` | `"moon" \| "approx"` | Yes, can be null | `"moon"` = moon-based date, may shift by a day (Eid, Muharram …); `"approx"` = varies by a few days (monsoon onset); `null` = fixed date |
+
+If two holidays fall on the same day (e.g. Independence Day and Parsi New Year), send them as
+**two separate items**.
 
 ---
 
@@ -395,6 +448,7 @@ Neighbourhood page and Place page (`/places/[slug]`).
 | Every page (site layout / My Local panel) | `getPlaces`, `getNeighbourhoods`, saved-places functions |
 | Home `/` | `getNeighbourhoods`, `getEvents`, `getPlaces`, `getNews`, `getCategories`, `getAlerts`, `getPolls`, `submitPollVote`, saved-places functions |
 | Events `/events` | `getEvents`, `getCategories`, `getNeighbourhoods`, `searchContent` (via `findMatchingIds`), `toggleGoing` |
+| Calendar `/calendar` | `getEvents`, `getHolidays`, `getCategories`, `getNeighbourhoods` |
 | Event page `/events/[slug]` | `getEvents`, `getEvent`, `getNeighbourhood`, `getCategories`, `toggleGoing` |
 | Places `/places` | `getPlaces`, `getNeighbourhoods`, `getCategories`, `searchContent` (via `findMatchingIds`), saved-places functions |
 | Place page `/places/[slug]` | `getPlaces`, `getPlace`, `getNeighbourhood`, `getCategories`, saved-places functions |
@@ -414,3 +468,7 @@ Neighbourhood page and Place page (`/places/[slug]`).
    them to the names above **inside** the functions, so pages don't change.
 4. If you need to **add or rename a field**, tell the frontend dev first so `src/lib/types.ts`
    gets updated at the same time.
+5. **Holidays:** who adds each new year's holidays and city days, and who fixes the moon-based
+   dates once they're announced.
+6. **Event types:** whether a Festival type is needed (the v29 design shows one). We may also
+   need an end date for events that run over several days.
